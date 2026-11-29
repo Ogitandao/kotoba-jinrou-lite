@@ -1375,6 +1375,7 @@
       savePushSubscription() { return ok(true); },
       removePushSubscription() { return ok(true); },
       touchSeen() { return ok(true); },
+      clearSeen() { return ok(true); },
       listMessages(userId) {
         return ok(state.dm.filter(
           (m) => !m.hiddenForMe
@@ -2346,6 +2347,16 @@
         if (error) throw error;
         return true;
       },
+      // ログアウト時にオンライン表示を即座に消す（last_seen_at を null に
+      // 戻す）。profiles の「update own」ポリシーで直接更新できる
+      async clearSeen() {
+        const { data: u } = await getClient().auth.getUser();
+        if (!u?.user) return false;
+        const { error } = await getClient()
+          .from('profiles').update({ last_seen_at: null }).eq('id', u.user.id);
+        if (error) throw error;
+        return true;
+      },
       // グループチャット（0036 で実 DB 配線。書き込みは RPC 経由のみ）
       // RPC の { id, name, memberIds } に profiles を合わせて Sim の
       // pubGroup と同じ形に組み立てる
@@ -2824,6 +2835,7 @@
     savePushSubscription: (s) => active.savePushSubscription(s),
     removePushSubscription: (e) => active.removePushSubscription(e),
     touchSeen: () => active.touchSeen(),
+    clearSeen: () => active.clearSeen(),
     createGroup: (name, ids) => active.createGroup(name, ids),
     listGroupMessages: (gid) => active.listGroupMessages(gid),
     sendGroupMessage: (gid, body) => active.sendGroupMessage(gid, body),

@@ -663,6 +663,44 @@
     }
     return true;
   }
+  // ログアウト時の後片付け（2026-11-29 おぎ実機報告）：購読を解除して
+  // 「ログアウトしたアカウント宛の通知がこの端末に届く」を止め、
+  // オンライン表示も即座に消す。やらないと、同じ端末で別アカウントに
+  // 入り直しても前のアカウント宛の通知が届き、タップすると今の
+  // セッションの空のトーク画面が開いてしまう
+  async function teardownPushAndPresence() {
+    try {
+      if (pushSupported()) {
+        const reg = await navigator.serviceWorker.ready;
+        const sub = await reg.pushManager.getSubscription();
+        if (sub) {
+          try { await DATA.removePushSubscription(sub.endpoint); } catch {}
+          try { await sub.unsubscribe(); } catch {}
+        }
+      }
+    } catch {}
+    try { await DATA.clearSeen(); } catch {}
+  }
+  // ログイン時の購読の付け替え：端末に残っている購読を、今ログイン
+  // しているユーザーのものとして保存し直す（endpoint 一意の upsert で
+  // 前のユーザーから付け替わる）。通知が ON 設定の人だけが対象で、
+  // 許可ダイアログは出さない（既に許可済みのときだけ静かに同期する）
+  async function syncPushSubscription() {
+    if (!pushSupported()) return;
+    if (Notification.permission !== 'granted') return;
+    let prefs = null;
+    try { prefs = await DATA.getPushPrefs(); } catch { return; }
+    if (!prefs?.master) return;
+    try {
+      const reg = await navigator.serviceWorker.ready;
+      const sub = await reg.pushManager.getSubscription();
+      if (!sub) return;
+      const j = sub.toJSON();
+      if (j.endpoint && j.keys?.p256dh && j.keys?.auth) {
+        await DATA.savePushSubscription({ endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth });
+      }
+    } catch {}
+  }
   // カテゴリの選択は保持しておき、大元のプッシュ通知を切ると
   // 表示だけ一斉に外れて無効化、入れ直すと元の選択に戻る
   // （2026-11-26 おぎ）。サーバー側も master=false で全停止する
@@ -819,6 +857,9 @@
     switchTab('friends');
     switchSubtab('talk');
     await renderTalkList();
+    // 自分宛の遷移（別アカウント宛の通知を今のセッションで開いた等）は
+    // 空のトーク画面になるだけなので、トーク一覧に留まる
+    if (id === state.me?.id) return;
     const user = state.users.get(id);
     if (user) openDm(user);
   }
@@ -3999,7 +4040,7 @@
       $('row-fresh-exit').classList.toggle('hidden', DATA.mode !== 'sim' || !IS_FRESH);
       $('row-demo-reset').classList.toggle('hidden', DATA.mode !== 'sim');
       // ビルド表示：端末がどの版を動かしているかを目で確認するため
-      $('build-stamp').textContent = 'build 2026-11-28 11:10 / stallkick1';
+      $('build-stamp').textContent = 'build 2026-11-29 20:35 / logoutfix1';
       loadPushSettings();
       openModal('modal-settings');
     });
@@ -4173,8 +4214,11 @@
     });
     $('btn-logout').addEventListener('click', async () => {
       if (DATA.mode === 'supabase') {
-        // 実セッションを破棄して再読み込みし、未ログイン状態で起動し直す
+        // 実セッションを破棄して再読み込みし、未ログイン状態で起動し直す。
+        // 先に購読解除とオフライン化を済ませる（セッションが切れた後は
+        // どちらの API も呼べないため、この順番が必須）
         closeModal();
+        await teardownPushAndPresence();
         try { await DATA.signOut(); } catch { /* 失敗しても再読み込みで状態を正す */ }
         location.reload();
         return;
@@ -4629,6 +4673,7 @@
     } else if (state.me && DATA.mode === 'supabase'
         && $('login-screen').classList.contains('hidden')) {
       maybeAskPushRetry();
+      syncPushSubscription();
     }
   }
 

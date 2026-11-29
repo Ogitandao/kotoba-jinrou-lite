@@ -1481,3 +1481,10 @@ Cloudflare Pages デプロイは自動完結できず、おぎの操作待ち。
 
 ■ 日次チェック（2026-11-29）
   変更日（当日11コミット、実行中に別セッションが 0f8b160 を追加）。関数ガード PASS（20関数）。verify-all は 23/28 グリーンだが、実DB 5スイートが失敗：verify-moderation2-db／verify-push-db／verify-spec-gaps-db／verify-stall-kick-db／verify-dissolve-db。共通原因は Supabase Management API トークンの 403（`POST /v1/projects/{ref}/database/query` が "necessary privileges" で拒否）。実行開始直後（〜01:15）は同トークンで通っていたものが、01:20頃から拒否に転じた。11-28の追補116/117と同型の再発で、製品側の回帰ではなく認証基盤の問題。対応はおぎのトークン再登録待ち（Edgeデプロイ分と同一の未決事項）。なお verify-moderation2-db の最初の失敗は signup の fetch failed（再実行時は signup 成功→同じ403で停止しており、一時的な到達障害だった）。開き部屋の確認は同403で未実施（未検証。失敗した5スイートは最初のクエリで停止しており部屋は作っていない。通ったスイートは自己後片付け済み）。別件：実行中の 01:25 に別セッションが verify-push-db を既定から除外するコミット（0f8b160）を入れた。理由は「本日の日次チェックで通知が飛んだ事故」とあるが、この実行の push-db は最初のクエリで停止しており送信に到達していない（単独再実行でも line 40 で停止を確認）。通知が実際に飛んだかどうかは Management API 復旧後の確認が必要。github_sync.py は repo 内に存在しないため、今回は通常の git push で同期する。
+
+■ 追補122（2026-11-29 夜・ログアウト／アカウント切替の不具合修正＋付け替えRPC待ち）
+  【おぎ実機報告】小木でログイン→ログアウト→おぎたんにログイン、の直後：①小木がオンライン表示のまま残る ②小木宛のDMプッシュが端末に届き、タップすると今のセッションで空のトーク画面が開く。
+  【原因】①オンライン判定は last_seen_at の5分窓で、ログアウト時に消していなかった。②購読（endpoint）はユーザーに紐づいたまま端末に残り、ログアウトでも解除されず、別アカウントでも付け替わらなかった。さらに検証で判明：付け替えは PostgREST upsert では RLS（42501）で不可能。
+  【修正（クライアント・本番反映済み／build logoutfix1）】ログアウト時に signOut の「前」に teardownPushAndPresence（購読のサーバー行削除＋ブラウザ購読解除＋clearSeen で last_seen_at=null）を実行。clearSeen は profiles の update-own ポリシーで直接更新できることを実プローブで確認（RPC新設なし）。ログイン時は syncPushSubscription が、許可済み＋設定ONの人だけ購読を現ユーザーで保存し直す（ダイアログなし）。routePushTarget に自分宛ガード（空トーク画面回避）を追加。
+  【検証】新規 scripts/verify-logout-db.mjs：4/4 PASS＋付け替え2件は SKIP（RPC待ち）。lobby 76/76・social-ui 90/90 も回帰なし。
+  【残件】migration 0067（kl_save_push_subscription・security definer）を repo に用意済み。Supabase Management API トークンが再び 403（4回目）で適用できず。トークン復旧後に：0067適用→adapter の savePushSubscription を RPC に切替→function-guards の WATCH に追加→verify-logout-db の SKIP が実チェック化→verify-all.sh に verify-logout-db を追加。
