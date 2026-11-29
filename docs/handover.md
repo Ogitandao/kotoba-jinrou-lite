@@ -1494,3 +1494,4 @@ Cloudflare Pages デプロイは自動完結できず、おぎの操作待ち。
   【適用内容】0067 を本番DBへ適用。data-adapter の savePushSubscription を直接 upsert から RPC 呼び出しに切替（build pushxfer1）。function-guards の WATCH に kl_save_push_subscription を追加し基準を更新（21関数・PASS）。
   【検証】verify-logout-db が 7/7 PASS（付け替え2件の SKIP が実チェック化）。lobby 76/76・social-ui 90/90 回帰なし。verify-all.sh の既定スイートに verify-logout-db を追加済み。
   【これで】アカウント切替まわりは全層完了：ログアウト＝購読解除＋即オフライン／ログイン＝現ユーザーへ購読同期／付け替え自体も RPC で可能／別アカウント宛通知タップでも空画面にならない。
+  【追補123の続き（同日20:37・pushxfer2）】おぎの実機テスト前に穴を1つ塞いだ：ログアウトでブラウザ購読自体も解除するため、再ログイン時に syncPushSubscription が既存購読の保存し直しだけだと購読が復活しない。許可済み＋設定ON のときは ensurePushSubscription で購読の再作成までやる形に変更（許可済みならダイアログは出ない）。

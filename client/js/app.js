@@ -691,15 +691,11 @@
     let prefs = null;
     try { prefs = await DATA.getPushPrefs(); } catch { return; }
     if (!prefs?.master) return;
-    try {
-      const reg = await navigator.serviceWorker.ready;
-      const sub = await reg.pushManager.getSubscription();
-      if (!sub) return;
-      const j = sub.toJSON();
-      if (j.endpoint && j.keys?.p256dh && j.keys?.auth) {
-        await DATA.savePushSubscription({ endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth });
-      }
-    } catch {}
+    // 許可済み（上のガード）なら ensurePushSubscription はダイアログを
+    // 出さずに購読を作り直せる。ログアウトで購読ごと解除された後の
+    // 再ログインでも、通知が自動で戻るようにするため、既存購読の
+    // 保存し直しだけでなく再作成までここでやる
+    try { await ensurePushSubscription(); } catch {}
   }
   // カテゴリの選択は保持しておき、大元のプッシュ通知を切ると
   // 表示だけ一斉に外れて無効化、入れ直すと元の選択に戻る
@@ -4040,7 +4036,7 @@
       $('row-fresh-exit').classList.toggle('hidden', DATA.mode !== 'sim' || !IS_FRESH);
       $('row-demo-reset').classList.toggle('hidden', DATA.mode !== 'sim');
       // ビルド表示：端末がどの版を動かしているかを目で確認するため
-      $('build-stamp').textContent = 'build 2026-11-29 20:33 / pushxfer1';
+      $('build-stamp').textContent = 'build 2026-11-29 20:37 / pushxfer2';
       loadPushSettings();
       openModal('modal-settings');
     });
