@@ -2326,13 +2326,11 @@
       async savePushSubscription(sub) {
         const { data: u } = await getClient().auth.getUser();
         if (!u?.user) return false;
-        const { error } = await getClient()
-          .from('kl_push_subscriptions')
-          .upsert({
-            user_id: u.user.id, endpoint: sub.endpoint,
-            p256dh: sub.p256dh, auth: sub.auth,
-            updated_at: new Date().toISOString(),
-          }, { onConflict: 'endpoint' });
+        // endpoint の所有者付け替えは RLS のため直接 upsert ではできない。
+        // 0067 の security definer RPC 経由で保存する
+        const { error } = await getClient().rpc('kl_save_push_subscription', {
+          p_endpoint: sub.endpoint, p_p256dh: sub.p256dh, p_auth: sub.auth,
+        });
         if (error) throw error;
         return true;
       },

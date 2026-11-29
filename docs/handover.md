@@ -1488,3 +1488,9 @@ Cloudflare Pages デプロイは自動完結できず、おぎの操作待ち。
   【修正（クライアント・本番反映済み／build logoutfix1）】ログアウト時に signOut の「前」に teardownPushAndPresence（購読のサーバー行削除＋ブラウザ購読解除＋clearSeen で last_seen_at=null）を実行。clearSeen は profiles の update-own ポリシーで直接更新できることを実プローブで確認（RPC新設なし）。ログイン時は syncPushSubscription が、許可済み＋設定ONの人だけ購読を現ユーザーで保存し直す（ダイアログなし）。routePushTarget に自分宛ガード（空トーク画面回避）を追加。
   【検証】新規 scripts/verify-logout-db.mjs：4/4 PASS＋付け替え2件は SKIP（RPC待ち）。lobby 76/76・social-ui 90/90 も回帰なし。
   【残件】migration 0067（kl_save_push_subscription・security definer）を repo に用意済み。Supabase Management API トークンが再び 403（4回目）で適用できず。トークン復旧後に：0067適用→adapter の savePushSubscription を RPC に切替→function-guards の WATCH に追加→verify-logout-db の SKIP が実チェック化→verify-all.sh に verify-logout-db を追加。
+
+■ 追補123（2026-11-29 夜・0067適用完了：購読の付け替えが正式に可能に）
+  【経緯】追補122で残件だった migration 0067（kl_save_push_subscription）は、Supabaseトークンの混同（おぎが発行した24hトークンは本家用で、Lite側プロジェクトに権限が届かず403だった）が判明し、おぎが Lite 用に登録し直して適用完了。
+  【適用内容】0067 を本番DBへ適用。data-adapter の savePushSubscription を直接 upsert から RPC 呼び出しに切替（build pushxfer1）。function-guards の WATCH に kl_save_push_subscription を追加し基準を更新（21関数・PASS）。
+  【検証】verify-logout-db が 7/7 PASS（付け替え2件の SKIP が実チェック化）。lobby 76/76・social-ui 90/90 回帰なし。verify-all.sh の既定スイートに verify-logout-db を追加済み。
+  【これで】アカウント切替まわりは全層完了：ログアウト＝購読解除＋即オフライン／ログイン＝現ユーザーへ購読同期／付け替え自体も RPC で可能／別アカウント宛通知タップでも空画面にならない。

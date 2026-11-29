@@ -167,5 +167,10 @@
   "raise unauthenticated",
   "raise user_not_found",
   "update coin_wallets"
+ ],
+ "kl_save_push_subscription": [
+  "delete from kl_push_subscriptions",
+  "insert into kl_push_subscriptions",
+  "raise not_signed_in"
  ]
 }

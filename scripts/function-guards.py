@@ -49,6 +49,7 @@ WATCH = [
     "kl_send_group_message",
     "kl_send_gift",
     "kl_claim_login_bonus",
+    "kl_save_push_subscription",
 ]
 
 
