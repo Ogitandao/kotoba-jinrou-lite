@@ -971,8 +971,10 @@
       // ＆大型演出）。閉じている間に溜まった分まで開いた瞬間に流すと、
       // 人気がある人ほど開幕で連射されてうざい（2026-11-26 おぎ）。
       // 溜まった分は DM のカードと未読バッジで分かる形に留める。
-      // 30秒の余裕は端末とサーバーの時計のずれ吸収用
-      if ((last.at ?? 0) < state.sessionStartMs - 30000) continue;
+      // 10秒の余裕は端末とサーバーの時計のずれ吸収用（当初30秒だったが、
+      // アカウント切替直前に届いたギフトまで拾ってしまうため 2026-11-29
+      // おぎの判断で10秒に締めた）
+      if ((last.at ?? 0) < state.sessionStartMs - 10000) continue;
       if ((c.unread ?? 0) <= 0) continue;
       if (seenGiftNotifs.has(last.id)) continue;
       seenGiftNotifs.add(last.id);
@@ -4036,7 +4038,7 @@
       $('row-fresh-exit').classList.toggle('hidden', DATA.mode !== 'sim' || !IS_FRESH);
       $('row-demo-reset').classList.toggle('hidden', DATA.mode !== 'sim');
       // ビルド表示：端末がどの版を動かしているかを目で確認するため
-      $('build-stamp').textContent = 'build 2026-11-29 20:37 / pushxfer2';
+      $('build-stamp').textContent = 'build 2026-11-29 20:42 / giftwin1';
       loadPushSettings();
       openModal('modal-settings');
     });
