@@ -25,7 +25,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@700;800&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="./styles.css?v=scrollfix4" />
+<link rel="stylesheet" href="./styles.css?v=scrollfix5" />
 <!-- 配信時設定（Cloudflare Pages のビルドで環境変数から生成される。
      ローカルでは存在せず 404 になるが無害：config.js 側の既定値に落ちる） -->
 <script src="./kl-config.js"></script>
@@ -673,8 +673,9 @@
     <p id="create-title-error" class="form-error hidden">ルーム名を入力してください</p>
     <div class="radio-row">
       <label><input type="radio" name="create-visibility" value="public" checked /> 公開</label>
-      <label><input type="radio" name="create-visibility" value="private" /> 非公開（100コイン）</label>
+      <label><input type="radio" name="create-visibility" value="private" /> 非公開（<svg class="svg-ic" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="#ffc93c" stroke="#dfa40f" stroke-width="2"/><circle cx="12" cy="12" r="4.2" fill="#dfa40f"/></svg>100）</label>
     </div>
+    <p class="form-note">非公開ルームは時間制限なし</p>
     <label class="form-label">人数（満室になると開始できます）
       <select id="create-capacity">
         <option value="4" selected>4人</option>
