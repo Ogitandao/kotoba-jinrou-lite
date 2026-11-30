@@ -2635,7 +2635,10 @@
     }
     $('btn-tutorial-prev').classList.toggle('hidden', i === 0);
     $('btn-tutorial-next').classList.toggle('hidden', i === TUTORIAL_LAST);
-    const consent = state.tutorialMode === 'consent';
+    // 未同意のユーザーは、どの入口から開いても同意モードにする。
+    // 閲覧モードのままだと最後のスライドに「同意する」が出ず、同意の
+    // 行き止まりになる（2026-11-30 実ユーザー報告で判明）
+    const consent = state.tutorialMode === 'consent' || !state.rulesAgreed;
     // 「同意する」は最後のスライドにだけ出す（おぎ仕様）
     $('btn-tutorial-agree').classList.toggle('hidden', !(consent && i === TUTORIAL_LAST));
     $('btn-tutorial-cancel').classList.toggle('hidden', !consent);
@@ -4038,7 +4041,7 @@
       $('row-fresh-exit').classList.toggle('hidden', DATA.mode !== 'sim' || !IS_FRESH);
       $('row-demo-reset').classList.toggle('hidden', DATA.mode !== 'sim');
       // ビルド表示：端末がどの版を動かしているかを目で確認するため
-      $('build-stamp').textContent = 'build 2026-11-29 20:42 / giftwin1';
+      $('build-stamp').textContent = 'build 2026-11-30 23:52 / tutfix1';
       loadPushSettings();
       openModal('modal-settings');
     });
