@@ -4041,7 +4041,7 @@
       $('row-fresh-exit').classList.toggle('hidden', DATA.mode !== 'sim' || !IS_FRESH);
       $('row-demo-reset').classList.toggle('hidden', DATA.mode !== 'sim');
       // ビルド表示：端末がどの版を動かしているかを目で確認するため
-      $('build-stamp').textContent = 'build 2026-12-01 00:06 / agreebtn1';
+      $('build-stamp').textContent = 'build 2026-12-01 00:12 / tutauto1';
       loadPushSettings();
       openModal('modal-settings');
     });
@@ -4164,6 +4164,9 @@
       // アクションを試みるたびにチュートリアルが再表示される
       state.pendingEntry = null;
       closeModal();
+      const after = state.afterTutorial;
+      state.afterTutorial = null;
+      if (after) after();
     });
     $('btn-tutorial-agree').addEventListener('click', async () => {
       try {
@@ -4174,6 +4177,9 @@
         state.pendingEntry = null;
         closeModal();
         if (action) action();
+        const after = state.afterTutorial;
+        state.afterTutorial = null;
+        if (after) after();
       } catch (e) { toastError(e); }
     });
     $('btn-tutorial-prev').addEventListener('click', () => tutorialStep(-1));
@@ -4337,8 +4343,19 @@
         nameSetupMode = false;
         closeModal();
         toast(wasSetup ? '名前を決めました' : '名前を変更しました');
-        // 初回セットアップ完了直後に通知の許可を聞く（おぎ指定のタイミング）
-        if (wasSetup) maybeAskPushAtSetup();
+        if (wasSetup) {
+          // 初回セットアップが終わったら、未同意の人にはチュートリアルを
+          // 1回だけ自動で出す（おぎ提案 2026-12-01）。セットアップ自体が
+          // 1回きりなので、自動表示も1回きりになる。通知の許可確認は
+          // チュートリアルを閉じた後に回す（afterTutorial）
+          if (!state.rulesAgreed) {
+            state.afterTutorial = () => maybeAskPushAtSetup();
+            openTutorial('consent');
+          } else {
+            // 初回セットアップ完了直後に通知の許可を聞く（おぎ指定のタイミング）
+            maybeAskPushAtSetup();
+          }
+        }
       } catch (e) { toastError(e); }
     });
     $('my-bio').addEventListener('click', () => {
