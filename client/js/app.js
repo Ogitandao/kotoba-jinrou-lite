@@ -4041,7 +4041,7 @@
       $('row-fresh-exit').classList.toggle('hidden', DATA.mode !== 'sim' || !IS_FRESH);
       $('row-demo-reset').classList.toggle('hidden', DATA.mode !== 'sim');
       // ビルド表示：端末がどの版を動かしているかを目で確認するため
-      $('build-stamp').textContent = 'build 2026-11-30 23:55 / visnote1';
+      $('build-stamp').textContent = 'build 2026-12-01 00:06 / agreebtn1';
       loadPushSettings();
       openModal('modal-settings');
     });
