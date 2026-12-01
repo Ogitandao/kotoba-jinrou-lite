@@ -1555,3 +1555,6 @@ Cloudflare Pages デプロイは自動完結できず、おぎの操作待ち。
   結果：作成→入室→準備→開始→導入→話し合い（全員発言）→投票→市民追放でウルフ勝ち→結果→待機室へ自動復帰→待機室チャット→全員退室→部屋消滅まで全て正常。逆転回答フェーズは今回の対象外（市民が追放されたため。逆転自体はDBスイートで検証済み）。
   学び：非公開ルームは招待なしの直接入室が INVITE_REQUIRED で弾かれる（仕様通り）。リハーサルは公開ルームで実施。
   次段：おぎの2台（おぎたん＋小木）＋ボット2人の実戦テスト。日程はおぎ待ち。
+
+■ 日次チェック（2026-12-02）
+  変更日：12/1（JST）のコミット7件（リリース準備チェックリスト・都税申告書の記録、live-test-patterns、ボットリハーサル用スクリプト）。migration・共有関数の変更なし。関数ガードは未実施：Supabase Management API トークンが HTTP 401「Invalid access token」で、Lite（dtdwkluanoaqiaruzbwe）・本家（tufdefvnwclgzdyrsyki）とも拒否された（11-29の403とは別で、今回は開始時点から両プロジェクトとも無効＝トークン自体の失効・取消の疑い。保管枠1つの都度切替では説明できないため、再登録が必要）。verify-all は13/30グリーン：UI・sim系は全パス（lobby 76/76、social-ui 90/90、game-ui 125/125、kick-side 14、spec-gaps-ui 61、icons 24/24、social 45/45、penalty 83、fresh 9/9、supabase-mode 8/8、wordwolf-db 81、e2e-session 29/29、logout-db 7/7）。失敗は関数ガード＋実DB 16スイートで、全て同一の401が原因（startflow/penalty/genre/icons-invite/ng/appeals/auth/clear/ticker/tutorial/group/gameflows/moderation2/spec-gaps/stall-kick/dissolve の各 -db）。製品側の回帰を示す失敗はなし。本番の開き部屋確認も同401で未実施（未検証）。対応はおぎのSupabaseトークン再登録待ち（Liteプロジェクト用）。なお本エントリのコミット（d5cbdb1）はローカルに留まり、GitHubへのpushは2回ともSSHプロキシ（198.19.0.1:3128）の接続リセットで失敗したため未同期（masterにupstream未設定も併せて判明。次回以降は `git push --set-upstream origin master` で同期すること）。
