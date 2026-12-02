@@ -3732,25 +3732,6 @@
     });
   }
 
-  // 横向き案内は screen.orientation で判定する。CSSメディアクエリだと
-  // キーボード表示でビューポートが横長判定になり、入力のたびに案内が
-  // チラつく（2026-11-25 おぎ実機指摘）。判定できない環境では
-  // 「入力中は出さない」フォールバックにする
-  function checkOrientation() {
-    const el = $('rotate-notice');
-    if (!el) return;
-    const t = window.screen?.orientation?.type || '';
-    let land;
-    if (t) {
-      land = t.startsWith('landscape');
-    } else {
-      const a = document.activeElement;
-      const kb = a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA');
-      land = !kb && window.innerWidth > window.innerHeight;
-    }
-    el.classList.toggle('show', land);
-  }
-
   // --- ログイン画面（2026-11-26 新設／認証配線 2026-11-26） ---
   // Supabase 設定があり「未ログイン」が確定した状態（DATA.authState ===
   // 'signed-out'）では、Google ボタンは実 OAuth（Google へ遷移）、Apple
@@ -3825,13 +3806,6 @@
       window.visualViewport.addEventListener('resize', fitPhoneToViewport);
       window.visualViewport.addEventListener('scroll', fitPhoneToViewport);
     }
-    if (window.screen?.orientation?.addEventListener) {
-      window.screen.orientation.addEventListener('change', checkOrientation);
-    }
-    window.addEventListener('resize', checkOrientation);
-    document.addEventListener('focusin', checkOrientation);
-    document.addEventListener('focusout', checkOrientation);
-    checkOrientation();
     roomFollow = makeScrollFollow('room-chat-messages', 'room-scroll-bottom');
     gameFollow = makeScrollFollow('game-messages', 'game-scroll-bottom');
     // 横スクロール帯（ギフト帯・オンラインの友達帯）の上で始めた縦スワイプは、
@@ -4041,7 +4015,7 @@
       $('row-fresh-exit').classList.toggle('hidden', DATA.mode !== 'sim' || !IS_FRESH);
       $('row-demo-reset').classList.toggle('hidden', DATA.mode !== 'sim');
       // ビルド表示：端末がどの版を動かしているかを目で確認するため
-      $('build-stamp').textContent = 'build 2026-12-01 00:12 / tutauto1';
+      $('build-stamp').textContent = 'build 2026-12-02 14:45 / portfix1';
       loadPushSettings();
       openModal('modal-settings');
     });

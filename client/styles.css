@@ -1661,18 +1661,7 @@ html.kb-open #game-slots { display: none; }
   font-size: 12px; font-weight: 700; color: var(--ink-soft); text-align: center;
 }
 
-/* 縦固定：横向き（スマホを横にした時）だけ全画面の案内を出す。
-   表示判定は JS の checkOrientation（screen.orientation）が .show を付ける。
-   CSSメディアクエリだとキーボード表示で誤判定してチラつくため使わない */
-.rotate-notice { display: none; }
-.rotate-notice.show {
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: 10px; position: fixed; inset: 0; z-index: 999;
-  background: linear-gradient(180deg, #e4fbf0 0%, #e0f3ff 55%, #d8efff 100%);
-  text-align: center; padding: 20px;
-}
-.rotate-wolf { width: 74px; height: auto; }
-.rotate-title { font-size: 19px; font-weight: 800; color: #14549e; }
-.rotate-sub { font-size: 14px; font-weight: 700; color: var(--ink-soft); }
+/* 横向きブロック（旧 .rotate-notice）は 2026-12-02 廃止。
+   横向き・PC幅でも .phone の縦カラム（最大430px・中央寄せ）のまま遊べる */
 .svg-ic { display: inline-block; vertical-align: -0.16em; flex: 0 0 auto; }
 .empty-icon { color: #9db8cc; }

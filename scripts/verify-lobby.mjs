@@ -310,7 +310,7 @@ check('Googleログインボタンを押すとログイン画面が閉じる', a
   await new Promise((r) => setTimeout(r, 1250));
   return $('login-screen').classList.contains('hidden');
 })());
-check('縦固定：横向き案内オーバーレイがある', !!$('rotate-notice'));
+check('横向きでもブロックしない：縦向き専用オーバーレイは無い（2026-12-02廃止）', !$('rotate-notice'));
 check('デモをリセット：設定に行があり、確認ポップアップが開いて閉じる', await (async () => {
   // ※jsdom（file://）では localStorage 自体が使えないため、記録の
   // 消去そのものは実機側の動作として、ここでは導線だけを確認する
@@ -324,9 +324,8 @@ check('デモをリセット：設定に行があり、確認ポップアップ�
   await new Promise((r) => setTimeout(r, 30));
   return rowShown && confirmShown && $('modal-confirm').classList.contains('hidden');
 })());
-check('縦固定：横向き案内は .show で表示する CSS がある（メディアクエリは誤判定するため不使用）',
-  readFileSync(new URL('styles.css', base), 'utf8').includes('.rotate-notice.show')
-  && !readFileSync(new URL('styles.css', base), 'utf8').includes('@media (orientation: landscape)'));
+check('横向きブロック廃止：rotate-notice の表示 CSS は無い',
+  !readFileSync(new URL('styles.css', base), 'utf8').includes('.rotate-notice.show'));
 
 const failed = results.filter((r) => !r.ok);
 console.log(`\n=== ${results.length - failed.length}/${results.length} PASS ===`);
