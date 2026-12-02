@@ -1559,6 +1559,9 @@ Cloudflare Pages デプロイは自動完結できず、おぎの操作待ち。
 ■ 日次チェック（2026-12-02）
   変更日：12/1（JST）のコミット7件（リリース準備チェックリスト・都税申告書の記録、live-test-patterns、ボットリハーサル用スクリプト）。migration・共有関数の変更なし。関数ガードは未実施：Supabase Management API トークンが HTTP 401「Invalid access token」で、Lite（dtdwkluanoaqiaruzbwe）・本家（tufdefvnwclgzdyrsyki）とも拒否された（11-29の403とは別で、今回は開始時点から両プロジェクトとも無効＝トークン自体の失効・取消の疑い。保管枠1つの都度切替では説明できないため、再登録が必要）。verify-all は13/30グリーン：UI・sim系は全パス（lobby 76/76、social-ui 90/90、game-ui 125/125、kick-side 14、spec-gaps-ui 61、icons 24/24、social 45/45、penalty 83、fresh 9/9、supabase-mode 8/8、wordwolf-db 81、e2e-session 29/29、logout-db 7/7）。失敗は関数ガード＋実DB 16スイートで、全て同一の401が原因（startflow/penalty/genre/icons-invite/ng/appeals/auth/clear/ticker/tutorial/group/gameflows/moderation2/spec-gaps/stall-kick/dissolve の各 -db）。製品側の回帰を示す失敗はなし。本番の開き部屋確認も同401で未実施（未検証）。対応はおぎのSupabaseトークン再登録待ち（Liteプロジェクト用）。なお本エントリのコミット（d5cbdb1）はローカルに留まり、GitHubへのpushは2回ともSSHプロキシ（198.19.0.1:3128）の接続リセットで失敗したため未同期（masterにupstream未設定も併せて判明。次回以降は `git push --set-upstream origin master` で同期すること）。
 
+■ 日次チェック（2026-12-03）
+  変更日：12/2（JST）コミット42件（アカウント削除導線 migration 0071＋verify-account-delete-db新設、LP2素材リッチ版、横向きブロック廃止 portfix1、Play掲載文下書き、問い合わせ対応フロー・FAQ58件ほか）。関数ガード PASS（22関数）。kl_delete_my_account は WATCH・基準に既に含まれ差分なし（基準更新不要）。verify-all ALL GREEN（31スイート。verify-push-db は既定除外、verify-realtime-dm は対象外）。本番の開き部屋 0件。なお 11-29〜12-02 に続いていた Supabase トークン障害（403／401）は本日は発生せず、実DB系も全て通った。同期は未了：本エントリのコミット（e291c3f）はローカルに留まり、GitHubへのpushは2回ともSSHプロキシ（198.19.0.1:3128）の接続リセットで失敗（12-02と同型）。
+
 ■ 追補134（2026-12-02）：横向きブロック廃止（build portfix1）
   おぎ再確認：「縦向き専用にしてほしいわけではなく、縦向きになる選択肢を奪ってほしい。横画面でも縦に出てくれればいい」。LPからPC（横長画面）で入ると「このゲームは縦向き専用です」の全画面案内（2026-11-25実装）で入れなかったのが発覚。
   対応：#rotate-notice（index.html）、.rotate-notice CSS（styles.css）、checkOrientation とそのリスナー登録（app.js）を全て撤去。表示は従来どおり .phone の縦カラム（最大430px・中央寄せ）が全画面形状でそのまま出る。manifest の orientation: portrait は維持（インストール版では選択肢自体が消える）。
