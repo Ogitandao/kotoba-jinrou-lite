@@ -1373,6 +1373,7 @@
       hasPushPrefs() { return ok(true); },
       savePushPrefs() { return ok(true); },
       savePushSubscription() { return ok(true); },
+      deleteMyAccount() { return ok(true); },
       removePushSubscription() { return ok(true); },
       touchSeen() { return ok(true); },
       clearSeen() { return ok(true); },
@@ -2334,6 +2335,11 @@
         if (error) throw error;
         return true;
       },
+      async deleteMyAccount() {
+        const { error } = await getClient().rpc('kl_delete_my_account');
+        if (error) throw error;
+        return true;
+      },
       async removePushSubscription(endpoint) {
         const { error } = await getClient()
           .from('kl_push_subscriptions').delete().eq('endpoint', endpoint);
@@ -2831,6 +2837,7 @@
     hasPushPrefs: () => active.hasPushPrefs(),
     savePushPrefs: (p) => active.savePushPrefs(p),
     savePushSubscription: (s) => active.savePushSubscription(s),
+    deleteMyAccount: () => active.deleteMyAccount(),
     removePushSubscription: (e) => active.removePushSubscription(e),
     touchSeen: () => active.touchSeen(),
     clearSeen: () => active.clearSeen(),

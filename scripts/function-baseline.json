@@ -172,5 +172,13 @@
   "delete from kl_push_subscriptions",
   "insert into kl_push_subscriptions",
   "raise not_signed_in"
+ ],
+ "kl_delete_my_account": [
+  "raise not_authenticated",
+  "update kl_groups",
+  "update ww_game_secrets",
+  "update ww_games",
+  "update ww_sets",
+  "update ww_votes"
  ]
 }

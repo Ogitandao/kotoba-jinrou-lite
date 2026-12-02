@@ -22,7 +22,7 @@ SUITES=(
   verify-clear-db verify-ticker-db verify-tutorial-db verify-e2e-session
   verify-group-db verify-gameflows-db verify-moderation2-db
   verify-spec-gaps-db verify-stall-kick-db verify-dissolve-db
-  verify-logout-db
+  verify-logout-db verify-account-delete-db
 )
 
 WITH_PUSH=0

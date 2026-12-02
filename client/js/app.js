@@ -4014,8 +4014,10 @@
       $('row-fresh-enter').classList.toggle('hidden', DATA.mode !== 'sim' || IS_FRESH);
       $('row-fresh-exit').classList.toggle('hidden', DATA.mode !== 'sim' || !IS_FRESH);
       $('row-demo-reset').classList.toggle('hidden', DATA.mode !== 'sim');
+      // アカウント削除は実アカウントがある実 DB モードでのみ出す（Sim には実アカウントが無いため）
+      $('row-delete-account').classList.toggle('hidden', DATA.mode !== 'supabase');
       // ビルド表示：端末がどの版を動かしているかを目で確認するため
-      $('build-stamp').textContent = 'build 2026-12-02 14:45 / portfix1';
+      $('build-stamp').textContent = 'build 2026-12-02 16:12 / acctdel1';
       loadPushSettings();
       openModal('modal-settings');
     });
@@ -4207,6 +4209,42 @@
       // デモ（Sim）時はログイン画面に戻る
       closeModal();
       showLoginScreen();
+    });
+    // アカウント削除：専用確認は重要な操作用の第2レイヤー（汎用確認と同じ置き場所）で開く。
+    // 第2レイヤーには背景タップで閉じる仕組みが無く、✕も付けないため、
+    // 「やめる」「削除する」のボタンでしか閉じられない
+    function closeDeleteAccount() {
+      $('modal-delete-account').classList.add('hidden');
+      if ($('modal-gift-confirm').classList.contains('hidden')
+        && $('modal-confirm').classList.contains('hidden')
+        && $('modal-report').classList.contains('hidden')) {
+        $('modal-backdrop2').classList.add('hidden');
+      }
+    }
+    $('btn-delete-account').addEventListener('click', () => {
+      closeModal();
+      $('modal-gift-confirm').classList.add('hidden');
+      $('modal-confirm').classList.add('hidden');
+      $('modal-report').classList.add('hidden');
+      $('modal-delete-account').classList.remove('hidden');
+      $('modal-backdrop2').classList.remove('hidden');
+    });
+    $('btn-delete-cancel').addEventListener('click', closeDeleteAccount);
+    $('btn-delete-confirm').addEventListener('click', async () => {
+      const btn = $('btn-delete-confirm');
+      if (btn.disabled) return;
+      btn.disabled = true; // 二重押し防止
+      try {
+        // セッションが生きているうちに購読解除とオフライン化を済ませる
+        // （ログアウトと同じ順番。セッションが切れた後は API が呼べない）
+        await teardownPushAndPresence();
+        await DATA.deleteMyAccount();
+        try { await DATA.signOut(); } catch { /* 削除済みのため失敗しても再読み込みで状態を正す */ }
+        location.reload();
+      } catch (e) {
+        toastError(e);
+        btn.disabled = false;
+      }
     });
     $('my-avatar').addEventListener('click', openIconModal);
     // 名前編集（タップで編集）。新規登録直後は「名前を決める」ポップアップ

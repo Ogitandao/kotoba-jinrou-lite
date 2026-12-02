@@ -50,6 +50,7 @@ WATCH = [
     "kl_send_gift",
     "kl_claim_login_bonus",
     "kl_save_push_subscription",
+    "kl_delete_my_account",
 ]
 
 

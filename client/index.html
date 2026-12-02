@@ -25,7 +25,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@700;800&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="./styles.css?v=portfix1" />
+<link rel="stylesheet" href="./styles.css?v=acctdel1" />
 <!-- 配信時設定（Cloudflare Pages のビルドで環境変数から生成される。
      ローカルでは存在せず 404 になるが無害：config.js 側の既定値に落ちる） -->
 <script src="./kl-config.js"></script>
@@ -371,6 +371,7 @@
       <li><button id="btn-privacy" class="settings-row" type="button">プライバシーポリシー <span class="row-arrow">›</span></button></li>
       <li><button id="btn-account" class="settings-row" type="button">アカウント <span class="row-arrow">›</span></button></li>
       <li><button id="btn-logout" class="settings-row danger" type="button">ログアウト</button></li>
+      <li id="row-delete-account" class="hidden"><button id="btn-delete-account" class="settings-row danger" type="button">アカウントを削除</button></li>
       <li id="build-stamp" style="text-align:center;font-size:11px;color:#8aa3b8;padding:10px 0 2px;"></li>
     </ul>
     <button class="modal-close" data-close type="button">閉じる</button>
@@ -715,6 +716,24 @@
     <p class="gc-text" id="confirm-text"></p>
     <div class="gc-actions">
       <button id="confirm-yes" class="primary-btn" type="button">はい</button>
+    </div>
+  </div>
+  <!-- アカウント削除の専用確認（✕なし・外側タップでは閉じない。ボタンでのみ閉じる） -->
+  <div id="modal-delete-account" class="modal hidden">
+    <h3>アカウントを削除しますか？</h3>
+    <p class="modal-note">削除すると、次のものがすべて消えます。<br>消えたものは元に戻すことはできません。</p>
+    <ul class="delete-list">
+      <li>保有コイン</li>
+      <li>人気度・対戦成績</li>
+      <li>フレンド</li>
+      <li>送った・受け取ったギフトの記録</li>
+      <li>プロフィール（名前・自己紹介・アイコン）</li>
+      <li>チャットやDMの履歴</li>
+    </ul>
+    <p class="modal-note delete-note">※通報や処分に関する記録は、不正を防ぐため、プライバシーポリシーに定める期間だけ運営が保管します。</p>
+    <div class="gc-actions">
+      <button id="btn-delete-cancel" class="sub-btn" type="button">やめる</button>
+      <button id="btn-delete-confirm" class="danger-btn" type="button">削除する</button>
     </div>
   </div>
   <!-- 通報フォーム（理由を選んで送信。✕でのみキャンセル） -->
