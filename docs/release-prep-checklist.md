@@ -141,6 +141,11 @@
   **公開側に「lite」の語は使わない**＝おぎ指示 2026-12-02）で Pages に接続
   ③Supabase の Redirect URLs に新ドメインを追加 ④ブランディングの
   ホームページ URL を新ドメインの LP に変更してブランド確認を再提出
+- **ブランド確認 通過＋公開済み（2026-12-02）**：上記①〜④を実施し、
+  Authorized domains に ogi-games.net を追加、ホームページ=
+  kotoba.ogi-games.net/lp・プライバシー=/privacy・規約=/terms に変更して
+  再提出 → 通過。Publish branding も実施済み。これで Google ログインの
+  同意画面に「ことば人狼」とロゴが表示される
 - **LPリニューアル（2026-12-02）**：Scrolltide式スクロール演出の新LP案を
   client/lp2.html として作成し、サンプル公開中
   （https://kotoba.ogi-games.net/lp2）。おぎ評価「一旦OK、まだ
