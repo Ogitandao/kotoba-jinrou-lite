@@ -35,7 +35,7 @@
   .hero-pin { position: relative; }
   .hero-layer.art img { display: block; width: 100%; height: auto; }
   .bubble { display: none; }
-  .hero-core { text-align: center; padding: 0 20px 8px; margin-top: -56px; position: relative; z-index: 4; }
+  .hero-core { text-align: center; padding: 0 20px 92px; margin-top: -56px; position: relative; z-index: 4; }
   .logo {
     width: min(360px, 84%); height: auto;
     filter: drop-shadow(0 4px 14px rgba(255,255,255,.9));
@@ -129,7 +129,7 @@
   .steps { list-style: none; }
   .steps li {
     display: flex; gap: 14px; align-items: flex-start;
-    background: rgba(255,255,255,.85); border-radius: 16px;
+    background: #ffffff; border-radius: 16px;
     padding: 16px; margin-bottom: 12px;
     box-shadow: 0 3px 10px rgba(35, 64, 90, .06);
   }
@@ -208,6 +208,85 @@
   footer a { color: #2b9df4; }
   .final-cta { text-align: center; margin-top: 36px; }
 
+  /* ===== キャラ・小物素材の飾り配置 ===== */
+  .deco { position: absolute; pointer-events: none; height: auto; }
+  .has-deco { position: relative; }
+
+  /* ヒーローの飾り（静的時はピン全体に対する位置、.anim 時はJSが退場を駆動） */
+  .hd-cloud1 { left: 2%; top: 3%; width: 96px; z-index: 1; }
+  .hd-cloud2 { right: 3%; top: 11%; width: 72px; z-index: 1; }
+  .hd-star { left: 15%; top: 16%; width: 30px; z-index: 1; }
+  .hd-surprise { left: 2.5%; top: 33%; width: 58px; z-index: 2; }
+  .hd-tree { left: 25%; bottom: 1.5%; width: 56px; z-index: 3; }
+  .hd-grass { right: 2%; bottom: 1%; width: 74px; z-index: 3; }
+  .hd-flower { right: 16%; bottom: 1.5%; width: 30px; z-index: 3; }
+  .hd-panda { left: 2%; bottom: 0; width: 80px; z-index: 5; }
+  .hero-core .hd-wave { right: 0; top: -94px; width: 92px; z-index: 5; }
+
+  /* 見出しの横の小物（インライン） */
+  .h2-prop { height: 24px; width: auto; vertical-align: -4px; margin-left: 8px; transform: rotate(10deg); }
+
+  /* スクショの角のキャラ */
+  .shot { position: relative; }
+  .shot .corner { position: absolute; width: 56px; height: auto; bottom: 60px; z-index: 2; pointer-events: none; }
+  .shot .corner-l { left: -4px; }
+  .shot .corner-r { right: -4px; }
+  .shot .corner-up { bottom: 88px; }
+
+  /* 区切りの上の飾り */
+  .divider-wrap { position: relative; }
+  .d1-seal { left: 4%; bottom: 30%; width: 118px; z-index: 2; }
+  .d1-grass { right: 5%; bottom: 5%; width: 64px; z-index: 2; }
+  .d1-flower { left: 33%; bottom: 3%; width: 28px; z-index: 2; }
+  .d2-dangle { left: 35%; top: 2%; width: 48px; z-index: 2; }
+  .d2-sparkle { left: 14%; top: 1%; width: 42px; z-index: 2; }
+  .d2-heart { right: 4%; top: 5%; width: 34px; z-index: 2; }
+
+  /* 遊び方ステージの風景 */
+  .steps-pin { position: relative; }
+  .steps-pin .inner { position: relative; z-index: 2; }
+  .steps-deco { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+  .steps-deco img { position: absolute; pointer-events: none; height: auto; }
+  .sd-tree { left: 1%; bottom: 3%; width: 84px; }
+  .sd-house { right: 2%; top: 5%; width: 74px; }
+  .sd-sign { left: 3%; top: 4%; width: 50px; }
+  .sd-bush { left: 13%; bottom: 1.5%; width: 56px; }
+  .sd-fence { right: 1%; bottom: 2.5%; width: 108px; }
+  .sd-grass { right: 17%; bottom: 1.2%; width: 54px; }
+  .step-panel { position: relative; }
+  .step-char { position: absolute; right: 10px; top: -36px; width: 86px; height: auto; pointer-events: none; z-index: 3; }
+  .step-char-sub { position: absolute; right: 96px; top: -24px; width: 54px; height: auto; pointer-events: none; z-index: 3; }
+  .steps li.has-char { position: relative; padding-right: 88px; }
+  .steps li.has-char2 { padding-right: 136px; }
+  .steps li .li-char { position: absolute; right: 10px; bottom: 6px; width: 66px; height: auto; }
+  .steps li .li-char-sub { position: absolute; right: 78px; bottom: 6px; width: 44px; height: auto; }
+  .wide-art-narrow { width: 84%; margin-left: auto; margin-right: auto; }
+
+  /* ギフトの飾り */
+  .gift-wrap { position: relative; }
+  .g-koala { right: 12px; bottom: -4px; width: 76px; z-index: 3; }
+  .g-float-box { left: -8px; top: -20px; width: 58px; z-index: 3; }
+  .g-float-heart { right: -4px; top: -16px; width: 44px; z-index: 3; }
+  .g-float-coin { left: 6px; bottom: -14px; width: 40px; z-index: 3; }
+  .gift-wolf { right: 0; top: -46px; width: 62px; z-index: 3; }
+
+  /* 特徴カードの絵 */
+  .feature .fimg { width: 56px; height: 56px; object-fit: contain; }
+
+  /* アイコン紹介カードの角 */
+  .icon-peek-l { left: 8px; top: -40px; width: 46px; z-index: 2; }
+  .icon-peek-r { right: 8px; top: -42px; width: 44px; z-index: 2; }
+
+  /* 安心カードの飾り */
+  .safe-peek { left: 18px; top: -58px; width: 84px; z-index: 2; }
+  .safe-cat { right: 12px; bottom: 8px; width: 60px; z-index: 2; }
+  .safety-card { padding-bottom: 44px; }
+
+  /* CTA・フッターまわり */
+  .scene-all { display: block; width: min(560px, 100%); height: auto; margin: 28px auto 2px; }
+  .cta-banzai { right: calc(50% - 172px); bottom: -8px; width: 62px; z-index: 2; }
+  .footer-sleep { display: block; width: 148px; height: auto; margin: 36px auto -8px; }
+
   @media (max-width: 480px) {
     .features { grid-template-columns: 1fr; }
     .catch { font-size: 22px; }
@@ -234,7 +313,16 @@
     <div class="bubble sym b-note" data-hero="bub" data-speed="46" aria-hidden="true"><span>♪</span></div>
     <div class="bubble chat c-a" data-hero="chatA" aria-hidden="true">お題はカレー！</div>
     <div class="bubble chat c-b" data-hero="chatB" aria-hidden="true">えっ、ちがう…？</div>
+    <img class="deco hd-cloud1" data-drift="5" src="./img/chars/prop-cloud-1.webp" alt="" aria-hidden="true" />
+    <img class="deco hd-cloud2" data-drift="8" src="./img/chars/prop-cloud-2.webp" alt="" aria-hidden="true" />
+    <img class="deco hd-star" data-drift="11" src="./img/chars/prop-star.webp" alt="" aria-hidden="true" />
+    <img class="deco hd-surprise" data-deco-fade src="./img/chars/wolf-surprise.webp" alt="" aria-hidden="true" />
+    <img class="deco hd-tree" data-deco-fade src="./img/chars/prop-tree-small.webp" alt="" aria-hidden="true" />
+    <img class="deco hd-grass" data-deco-fade src="./img/chars/prop-grass-2.webp" alt="" aria-hidden="true" />
+    <img class="deco hd-flower" data-deco-fade src="./img/chars/prop-flower-1.webp" alt="" aria-hidden="true" />
+    <img class="deco hd-panda" data-deco-fade src="./img/chars/panda-peek.webp" alt="" aria-hidden="true" />
     <div class="hero-core" data-hero="core">
+      <img class="deco hd-wave" src="./img/chars/wolf-wave.webp" alt="" aria-hidden="true" />
       <img class="logo" src="./img/logo.webp" alt="ことば人狼" />
       <p class="catch">みんなと話して、ウルフを見つけよう。</p>
       <p class="sub">
@@ -250,26 +338,30 @@
 
 <div class="band band-white">
   <div class="inner">
-    <h2 data-scrub="up">ゲーム画面</h2>
+    <h2 data-scrub="up">ゲーム画面<img class="h2-prop" src="./img/chars/prop-footprint.webp" alt="" aria-hidden="true" /></h2>
     <p class="h2-sub" data-scrub="up">実際の画面はこんな感じ。見やすくて、初めてでも迷いません。</p>
     <div class="shots">
       <figure class="shot" data-scrub="shot-l">
         <img src="./img/lp-shot-lobby.webp" alt="ロビー画面" loading="lazy" />
+        <img class="corner corner-l" src="./img/chars/penguin-sit.webp" alt="" aria-hidden="true" loading="lazy" />
         <figcaption>ロビー</figcaption>
         <p>部屋を選んですぐ対戦。ギフトやボーナスもここに集まります</p>
       </figure>
       <figure class="shot" data-scrub="shot-r">
         <img src="./img/lp-shot-room.webp" alt="待機室画面" loading="lazy" />
+        <img class="corner corner-r" src="./img/chars/cat-sit.webp" alt="" aria-hidden="true" loading="lazy" />
         <figcaption>待機室</figcaption>
         <p>集まったメンバーで雑談しながら、準備OKでスタート</p>
       </figure>
       <figure class="shot" data-scrub="shot-l">
         <img src="./img/lp-shot-game.webp" alt="話し合い画面" loading="lazy" />
+        <img class="corner corner-l" src="./img/chars/koala-sit.webp" alt="" aria-hidden="true" loading="lazy" />
         <figcaption>話し合い</figcaption>
         <p>お題について話し合って、かみ合わない人＝ウルフを探します</p>
       </figure>
       <figure class="shot" data-scrub="shot-r">
         <img src="./img/lp-shot-group.webp" alt="グループチャット画面" loading="lazy" />
+        <img class="corner corner-r corner-up" src="./img/chars/rabbit-sit.webp" alt="" aria-hidden="true" loading="lazy" />
         <figcaption>グループチャット</figcaption>
         <p>フレンド同士で集まって、次の対戦の約束もできます</p>
       </figure>
@@ -277,11 +369,24 @@
   </div>
 </div>
 
-<img class="divider-full" src="./img/lp-divider-net.webp" alt="" loading="lazy" />
+<div class="divider-wrap">
+  <img class="divider-full" src="./img/lp-divider-net.webp" alt="" loading="lazy" />
+  <img class="deco d1-seal" data-scrub="pop" src="./img/chars/seal-lie.webp" alt="" aria-hidden="true" loading="lazy" />
+  <img class="deco d1-grass" data-scrub="pop" data-delay="0.1" src="./img/chars/prop-grass-2.webp" alt="" aria-hidden="true" loading="lazy" />
+  <img class="deco d1-flower" data-scrub="pop" data-delay="0.18" src="./img/chars/prop-flower-2.webp" alt="" aria-hidden="true" loading="lazy" />
+</div>
 
 <section class="band-mint steps-band">
   <div class="steps-stage-wrap" id="stepsStage">
     <div class="steps-pin">
+      <div class="steps-deco" aria-hidden="true">
+        <img class="sd-tree" src="./img/chars/prop-tree-big.webp" alt="" loading="lazy" />
+        <img class="sd-house" src="./img/chars/prop-house.webp" alt="" loading="lazy" />
+        <img class="sd-sign" src="./img/chars/prop-signboard.webp" alt="" loading="lazy" />
+        <img class="sd-bush" src="./img/chars/prop-bush.webp" alt="" loading="lazy" />
+        <img class="sd-fence" src="./img/chars/prop-fence.webp" alt="" loading="lazy" />
+        <img class="sd-grass" src="./img/chars/prop-grass-1.webp" alt="" loading="lazy" />
+      </div>
       <div class="inner">
         <h2>遊び方</h2>
         <p class="h2-sub">ルールは3ステップだけ。</p>
@@ -302,6 +407,8 @@
             </g>
           </svg>
           <div class="step-panel" id="stepPanel">
+            <img class="step-char" id="stepChar" src="./img/chars/wolf-card.webp" alt="" aria-hidden="true" />
+            <img class="step-char-sub" id="stepCharSub" src="./img/chars/panda-bamboo.webp" alt="" aria-hidden="true" style="display:none" />
             <div class="step-bars" aria-hidden="true"><i class="on"></i><i></i><i></i></div>
             <p class="step-count" id="stepCount">STEP 1 / 3</p>
             <h3 class="step-title" id="stepTitle">お題が配られます</h3>
@@ -309,39 +416,57 @@
           </div>
         </div>
         <ol class="steps steps-static">
-          <li>
+          <li class="has-char">
             <span class="step-no">1</span>
             <p><b>お題が配られます。</b>全員に同じお題……ただし1人だけ、ちょっと違うお題。それがウルフです。自分がウルフかどうかは、まだ誰にも分かりません。</p>
+            <img class="li-char" src="./img/chars/wolf-card.webp" alt="" aria-hidden="true" loading="lazy" />
           </li>
-          <li>
+          <li class="has-char has-char2">
             <span class="step-no">2</span>
             <p><b>話し合って探ります。</b>お題について話し合ううちに、話がかみ合わない人が見えてきます。自分がウルフだと気づいたら、うまく話を合わせましょう。</p>
+            <img class="li-char" src="./img/chars/wolf-think.webp" alt="" aria-hidden="true" loading="lazy" />
+            <img class="li-char-sub" src="./img/chars/panda-bamboo.webp" alt="" aria-hidden="true" loading="lazy" />
           </li>
-          <li>
+          <li class="has-char">
             <span class="step-no">3</span>
             <p><b>投票でウルフを当てる。</b>市民がウルフを当てれば市民の勝ち。でもウルフも、正体がバレたあとに市民のお題を当てれば逆転勝ちできます。</p>
+            <img class="li-char" src="./img/chars/fox-point.webp" alt="" aria-hidden="true" loading="lazy" />
           </li>
         </ol>
       </div>
     </div>
   </div>
   <div class="inner">
-    <img class="wide-art" data-scrub="up" src="./img/tutorial-wolf.webp" alt="ことば人狼のキャラクターたち" loading="lazy" />
+    <img class="wide-art" data-scrub="up" src="./img/chars/scene-talk.webp" alt="みんなで輪になって話し合う様子" loading="lazy" />
+    <img class="wide-art wide-art-narrow" data-scrub="up" src="./img/chars/scene-vote.webp" alt="みんなで投票する様子" loading="lazy" />
   </div>
 </section>
 
-<img class="divider-full" src="./img/lp-divider-letter.webp" alt="" loading="lazy" />
+<div class="divider-wrap">
+  <img class="divider-full" src="./img/lp-divider-letter.webp" alt="" loading="lazy" />
+  <img class="deco d2-dangle" data-scrub="pop" src="./img/chars/wolf-sit-dangle.webp" alt="" aria-hidden="true" loading="lazy" />
+  <img class="deco d2-sparkle" data-scrub="pop" data-delay="0.1" src="./img/chars/prop-sparkle.webp" alt="" aria-hidden="true" loading="lazy" />
+  <img class="deco d2-heart" data-scrub="pop" data-delay="0.18" src="./img/chars/prop-heart.webp" alt="" aria-hidden="true" loading="lazy" />
+</div>
 
 <div class="band band-sky band-after-divider" style="margin-top:0">
-  <div class="inner">
+  <div class="inner has-deco">
+    <img class="deco gift-wolf" data-scrub="pop" src="./img/chars/wolf-giftbox.webp" alt="" aria-hidden="true" loading="lazy" />
     <h2 data-scrub="up">ギフトで盛り上がろう</h2>
     <p class="h2-sub" data-scrub="up">
       試合で活躍した相手や、いつも遊ぶフレンドにギフトをプレゼント。<br />
       もらったギフトは人気度になって、プロフィールに飾られます。
     </p>
-    <div class="parallax-frame">
-      <img data-parallax="0.08" src="./img/lp-gift.webp" alt="ギフトを贈るキャラクターたち" loading="lazy" />
+    <div class="gift-wrap">
+      <div class="parallax-frame">
+        <img data-parallax="0.08" src="./img/lp-gift.webp" alt="ギフトを贈るキャラクターたち" loading="lazy" />
+      </div>
+      <img class="deco g-koala" data-scrub="pop" src="./img/chars/koala-peek.webp" alt="" aria-hidden="true" loading="lazy" />
+      <img class="deco g-float-box" data-scrub="pop" data-delay="0.06" src="./img/chars/prop-giftbox.webp" alt="" aria-hidden="true" loading="lazy" />
+      <img class="deco g-float-heart" data-scrub="pop" data-delay="0.12" src="./img/chars/prop-heart.webp" alt="" aria-hidden="true" loading="lazy" />
+      <img class="deco g-float-coin" data-scrub="pop" data-delay="0.18" src="./img/chars/prop-coin.webp" alt="" aria-hidden="true" loading="lazy" />
     </div>
+    <img class="wide-art" data-scrub="up" src="./img/chars/scene-gift.webp" alt="ギフトを渡す様子" loading="lazy" />
   </div>
 </div>
 
@@ -351,22 +476,22 @@
     <p class="h2-sub"></p>
     <div class="features">
       <div class="feature" data-scrub="up">
-        <div class="emoji">💬</div>
+        <img class="fimg" src="./img/chars/prop-bubble-big.webp" alt="" aria-hidden="true" loading="lazy" />
         <h3>テキストだけ</h3>
         <p>ボイスチャットはなし。チャットで話し合うだけだから、初心者でも安心。</p>
       </div>
       <div class="feature" data-scrub="up" data-delay="0.08">
-        <div class="emoji">👥</div>
+        <img class="fimg" src="./img/chars/prop-flag.webp" alt="" aria-hidden="true" loading="lazy" />
         <h3>4〜8人で対戦</h3>
         <p>フレンドと部屋を作って遊ぶのはもちろん、ランダム入室ですぐに遊べます。</p>
       </div>
       <div class="feature" data-scrub="up" data-delay="0.16">
-        <div class="emoji">✉️</div>
+        <img class="fimg" src="./img/chars/prop-heart.webp" alt="" aria-hidden="true" loading="lazy" />
         <h3>DM・グループチャット</h3>
         <p>フレンドとの個人チャットやグループチャットで、対戦の前後も盛り上がれます。</p>
       </div>
       <div class="feature" data-scrub="up" data-delay="0.24">
-        <div class="emoji">🎁</div>
+        <img class="fimg" src="./img/chars/prop-giftbox.webp" alt="" aria-hidden="true" loading="lazy" />
         <h3>ギフトを贈れる</h3>
         <p>活躍した相手にギフトをプレゼント。もらったギフトは人気度に反映されます。</p>
       </div>
@@ -376,7 +501,9 @@
 
 <div class="plain">
   <div class="inner">
-    <div class="card" data-scrub="up">
+    <div class="card has-deco" data-scrub="up">
+      <img class="deco icon-peek-l" src="./img/chars/penguin-walk.webp" alt="" aria-hidden="true" loading="lazy" />
+      <img class="deco icon-peek-r" src="./img/chars/rabbit-jump.webp" alt="" aria-hidden="true" loading="lazy" />
       <h2>かわいいアイコンがいっぱい</h2>
       <div class="icon-row" style="margin-top:16px">
         <img src="./icons/icon-wolf.webp" alt="オオカミ" data-scrub="pop" />
@@ -393,7 +520,9 @@
 
 <div class="plain">
   <div class="inner">
-    <div class="card" data-scrub="up">
+    <div class="card has-deco safety-card" data-scrub="up">
+      <img class="deco safe-peek" src="./img/chars/wolf-peek.webp" alt="" aria-hidden="true" loading="lazy" />
+      <img class="deco safe-cat" src="./img/chars/cat-yawn.webp" alt="" aria-hidden="true" loading="lazy" />
       <h2>安心して遊べます</h2>
       <ul class="safety" style="margin-top:14px">
         <li>13歳から遊べます（年齢に合わせた課金上限つき）</li>
@@ -401,12 +530,15 @@
         <li>不適切な言葉は自動チェックで送信を止めます</li>
       </ul>
     </div>
-    <div class="final-cta" data-scrub="up">
+    <img class="scene-all" data-scrub="up" src="./img/chars/scene-all.webp" alt="ことば人狼のキャラクター全員集合" loading="lazy" />
+    <div class="final-cta has-deco" data-scrub="up">
+      <img class="deco cta-banzai" src="./img/chars/wolf-banzai.webp" alt="" aria-hidden="true" loading="lazy" />
       <a class="cta" href="./">今すぐ遊ぶ（無料）</a>
     </div>
   </div>
 </div>
 
+<img class="footer-sleep" src="./img/chars/wolf-sleep.webp" alt="" aria-hidden="true" loading="lazy" />
 <footer>
   運営：Just Because<br />
   <a href="./terms.html">利用規約</a>　｜　<a href="./privacy.html">プライバシーポリシー</a><br />
@@ -465,6 +597,10 @@
   var bubs = Array.prototype.map.call(hero.querySelectorAll('[data-hero="bub"]'), function (el) {
     return { el: el, speed: parseFloat(el.getAttribute('data-speed') || '20') };
   });
+  var drifts = Array.prototype.map.call(hero.querySelectorAll('[data-drift]'), function (el) {
+    return { el: el, speed: parseFloat(el.getAttribute('data-drift') || '6') };
+  });
+  var decoFades = hero.querySelectorAll('[data-deco-fade]');
   function popIn(el, p, a, b) {
     var t = range(p, a, b);
     var s = easeOutBack(t);
@@ -478,6 +614,12 @@
       b.el.style.transform = 'translate3d(0,' + (-p * b.speed) + 'vh,0)';
       b.el.style.opacity = String(1 - range(p, 0.62, 0.97));
     });
+    drifts.forEach(function (d) {
+      d.el.style.transform = 'translate3d(0,' + (-p * d.speed) + 'vh,0)';
+    });
+    for (var di = 0; di < decoFades.length; di++) {
+      decoFades[di].style.opacity = String(1 - range(p, 0.55, 0.92));
+    }
     popIn(chatA, p, 0.04, 0.3);
     popIn(chatB, p, 0.16, 0.44);
     core.style.transform = 'translate3d(0,' + (-p * 15) + 'vh,0)';
@@ -489,10 +631,14 @@
      描画窓は進捗 0.08–0.92。ライダーが線の先端を走り、
      3つのノードを過ぎるたびにステップパネルが切り替わる */
   var STEPS = [
-    { title: 'お題が配られます', body: '全員に同じお題……ただし1人だけ、ちょっと違うお題。それがウルフです。自分がウルフかどうかは、まだ誰にも分かりません。' },
-    { title: '話し合って探ります', body: 'お題について話し合ううちに、話がかみ合わない人が見えてきます。自分がウルフだと気づいたら、うまく話を合わせましょう。' },
-    { title: '投票でウルフを当てる', body: '市民がウルフを当てれば市民の勝ち。でもウルフも、正体がバレたあとに市民のお題を当てれば逆転勝ちできます。' }
+    { title: 'お題が配られます', body: '全員に同じお題……ただし1人だけ、ちょっと違うお題。それがウルフです。自分がウルフかどうかは、まだ誰にも分かりません。', char: './img/chars/wolf-card.webp', sub: '' },
+    { title: '話し合って探ります', body: 'お題について話し合ううちに、話がかみ合わない人が見えてきます。自分がウルフだと気づいたら、うまく話を合わせましょう。', char: './img/chars/wolf-think.webp', sub: './img/chars/panda-bamboo.webp' },
+    { title: '投票でウルフを当てる', body: '市民がウルフを当てれば市民の勝ち。でもウルフも、正体がバレたあとに市民のお題を当てれば逆転勝ちできます。', char: './img/chars/fox-point.webp', sub: '' }
   ];
+  STEPS.forEach(function (s) {
+    if (s.char) { var pi = new Image(); pi.src = s.char; }
+    if (s.sub) { var pj = new Image(); pj.src = s.sub; }
+  });
   var stepsStage = document.getElementById('stepsStage');
   var line = document.getElementById('routeLine');
   var rider = document.getElementById('routeRider');
@@ -508,6 +654,8 @@
     }
   })();
   var stepPanel = document.getElementById('stepPanel');
+  var stepChar = document.getElementById('stepChar');
+  var stepCharSub = document.getElementById('stepCharSub');
   var stepCount = document.getElementById('stepCount');
   var stepTitle = document.getElementById('stepTitle');
   var stepBody = document.getElementById('stepBody');
@@ -529,6 +677,11 @@
       stepCount.textContent = 'STEP ' + (step + 1) + ' / 3';
       stepTitle.textContent = STEPS[step].title;
       stepBody.textContent = STEPS[step].body;
+      if (stepChar && STEPS[step].char) stepChar.src = STEPS[step].char;
+      if (stepCharSub) {
+        if (STEPS[step].sub) { stepCharSub.src = STEPS[step].sub; stepCharSub.style.display = ''; }
+        else { stepCharSub.style.display = 'none'; }
+      }
       stepBars.forEach(function (bar, i) { bar.classList.toggle('on', i <= step); });
       if (stepPanel.animate) {
         stepPanel.animate(
