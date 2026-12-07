@@ -1589,3 +1589,6 @@ Cloudflare Pages デプロイは自動完結できず、おぎの操作待ち。
 
 ■ 日次チェック（2026-12-07）
   非変更日：12/6（JST）〜12/7 01:00のコミット0件・未コミット変更なし（最終コミットは12/5の6a004e7）。migration・共有関数の変更なし。関数ガードは未実施：Supabase Management API トークンが HTTP 403「Your account does not have the necessary privileges to access this endpoint」で、Lite（dtdwkluanoaqiaruzbwe）へのクエリが拒否された（12-03／12-04／12-05分チェックと同型で4日連続。おぎのLite用トークン再登録待ち。再接続カードは12/4配信時に送付済み）。verify-all は13/31グリーン：UI・sim系は全パス（lobby 76/76、social-ui 90/90、game-ui 125/125、kick-side 14、spec-gaps-ui 61、icons 24/24、social 45/45、penalty 83、fresh 9/9、supabase-mode 8/8、wordwolf-db 81、e2e-session 29/29、logout-db 7/7）。失敗は関数ガード＋実DB 17スイートで、全て同一の403が原因（startflow/penalty/genre/icons-invite/ng/appeals/auth/clear/ticker/tutorial/group/gameflows/moderation2/spec-gaps/stall-kick/dissolve/account-delete の各 -db）。製品側の回帰を示す失敗はなし。失敗したDBスイートは最初のクエリで停止しており部屋は作っていない。本番の開き部屋確認も同403で未実施（未検証）。
+
+■ 日次チェック（2026-12-07・手動再実施）
+  おぎの依頼で朝に手動で通した分。Lite用トークンへの入れ替えが完了し、4日連続403で止まっていた実DB検証が復旧した。関数ガード PASS（22関数すべて基準どおり）。verify-all は初回実行がVM再起動で中断され、残ったテスト部屋14件（メンバー削除＋closed化）を片付けてから再実行。再実行では moderation2-db のみ 22/25 で失敗したが、単独再実行では 25/25 PASS。中断された初回実行の残留データが干渉した可能性が高く、製品側の回帰を示す証拠はなし。再実行後に残ったテスト部屋1件（半減検証ルーム）も片付け済みで、本番の開き部屋0件を確認。その他のスイートは全グリーン。なお保管トークンは現在Lite用（本家用は外れている）。
