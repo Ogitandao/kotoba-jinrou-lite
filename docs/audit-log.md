@@ -4,10 +4,11 @@
 「課金の導線とかとくに」。migration `0072_audit_log_foundation.sql`。
 人狼NIGHT `docs/audit-log.md`（0057）と同等水準に揃える。
 
-**適用状態: 未適用（2026-12-17時点）。** 保管中のSupabaseトークンが
-本家（werewolf-battle）用で、Lite（kotoba-jinrou-lite /
-dtdwkluanoaqiaruzbwe）へは403。Lite用トークンへ切り替え後、
-Management APIで0072を適用し、`scripts/verify-audit-log-db.mjs` を実DBで回すこと。
+**適用状態: 適用済み（2026-12-26）。** Lite用トークンへ切り替え後、
+Management APIで0072を適用し、`scripts/verify-audit-log-db.mjs` の実DB検証を通過。
+キック理由は0073で手動キック（`kick`）とマスター放置の強制キック
+（`stall_kick`）の両経路へ追随した。0074で追記専用ガードの
+recordフィールド参照を修正（アカウント削除時の匿名化を止めていた）。
 
 ## 調査結果（0072前）
 
@@ -35,7 +36,7 @@ Management APIで0072を適用し、`scripts/verify-audit-log-db.mjs` を実DB�
   （作成/解散/入室/退出/マスター移譲/試合開始・終了）。
   キックと自主退出の区別は、呼び出し側が
   `set local kl.leave_reason = 'kick'` 等を設定した場合のみ残る
-  （既存キックRPCへの組み込みは適用後の追随作業）。
+  （0073で手動キックと放置キックの両経路へ組み込み済み）。
 - ログイン: profiles.last_seen_at 更新フックで login_daily（JST日次1件・冪等）。
 - 追記専用トリガー: coin_ledger / gift_history / audit_events /
   room_events / gacha_draws / coin_order_events。

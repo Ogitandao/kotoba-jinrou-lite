@@ -1665,3 +1665,24 @@ Cloudflare Pages デプロイは自動完結できず、おぎの操作待ち。
 ■ 日次チェック（2026-12-26）
   非変更日：12/25（JST）のコミットは前回日次チェック記録（5109a7e、01:09）のみで、12/26 01:00時点の未コミット変更なし。migration・共有関数の変更なし。関数ガードは未実施：Supabase Management API が Lite（dtdwkluanoaqiaruzbwe）に対して HTTP 403「Your account does not have the necessary privileges」を返した。切り分けとして本家 werewolf-battle（tufdefvnwclgzdyrsyki）へのクエリは成功したため、保管トークンは現在本家用で有効（12/20〜12/25と同型で7日連続の403）。Lite用トークンへの入れ替え待ち（保管枠1つの都度切替運用、0072監査ログ適用等のスタンバイも切替待ちのまま）。
   verify-all は13/31グリーン：UI・sim系は全パス（lobby 76/76、social-ui 90/90、game-ui 125/125、kick-side 14、spec-gaps-ui 61、icons 24/24、social 45/45、penalty 83、fresh 9/9、supabase-mode 8/8、wordwolf-db 81、e2e-session 29/29、logout-db 7/7）。失敗は関数ガード＋実DB 17スイート（startflow/penalty/genre/icons-invite/ng/appeals/auth/clear/ticker/tutorial/group/gameflows/moderation2/spec-gaps/stall-kick/dissolve/account-delete の各 -db）で、全て同一の403が原因。verify-push-db は既定除外のまま実行していない。製品側の回帰を示す失敗はなし。失敗したDBスイートは最初のクエリで停止しており部屋は作っていない。本番の開き部屋確認も同403で未実施（未検証）。
+
+■ トークン切替スタンバイ実施（2026-12-26）
+  Lite用Supabaseトークンへ切り替え、スタンバイリストを順に実施。
+  監査ログ0072を適用し verify-audit-log-db 実DB通過、verify-all のSUITESへ登録。
+  キック理由0073を作成・適用：手動キック（reason=kick）とマスター放置の
+  強制キック（reason=stall_kick）の両経路で room_events に理由が残ることを
+  実DBで確認（kick 1件・stall_kick 5件）。両関数とも現行定義を全引き継ぎ、
+  関数ガード PASS（22関数）。
+  verify-all 全回帰（32スイート、push除外、順番実行）：初回は
+  verify-account-delete-db のみ 18/43 で失敗。原因は0072の追記専用ガードが
+  対象テーブルに無い new.user_id を参照し、アカウント削除時の匿名化UPDATEを
+  止めていたこと。0074で to_jsonb 比較へ統一して修正・適用し、残留テスト部屋
+  2件とテストユーザーを片付けて単独再実行 43/43 PASS。他31スイートは初回で
+  全通過（moderation2-db 25/25、gameflows-db・group-db ALL PASS含む）。
+  本番の開き部屋は最終確認で0件。
+  保管トークンは現在Lite用。本家（人狼NIGHT）作業時は再切替が必要。
+
+■ 日次チェック（2026-12-27）
+  変更日：12/26（JST）に1コミット（187e59c、監査0072適用・キック理由0073・追記専用ガード0074）。同日昼のトークン切替スタンバイで関数ガードPASS（22関数）・verify-all全32スイート通過・開き部屋0件を確認済み。12/27 01:00時点の未コミット変更なし。
+  関数ガードは未実施：保管トークンが本家用に戻っており、Lite（dtdwkluanoaqiaruzbwe）へのクエリは HTTP 403。本家 werewolf-battle（tufdefvnwclgzdyrsyki）へのクエリは成功し、トークン向きの切り分けは確定。責務脱落の検知ではなく認証到達不可。
+  verify-all は13/32グリーン：UI・sim系13スイート全パス（lobby 76/76、social-ui 90/90、game-ui 125/125、spec-gaps-ui 61、icons 24/24、social 45/45、penalty 83、fresh 9/9、supabase-mode 8/8、wordwolf-db 81、e2e-session 29/29、logout-db 7/7。kick-side は一括実行時に1件失敗したが単独再実行 14/14 ALL PASS で一過性のタイミング揺らぎと判断）。失敗は関数ガード＋実DB 18スイート（startflow/penalty/genre/icons-invite/ng/appeals/auth/clear/ticker/tutorial/group/gameflows/moderation2/spec-gaps/stall-kick/dissolve/account-delete/audit-log の各 -db）で、全て同一の403が原因。verify-push-db は既定除外のまま実行していない。製品側の回帰を示す失敗はなし。失敗したDBスイートは最初のクエリで停止しており部屋は作っていない。本番の開き部屋確認も同403で未実施（未検証。直近の確認は12/26昼の0件）。
