@@ -161,8 +161,12 @@ await rpc(users.s4, 'ww_set_ready', { p_room: roomId, p_ready: true });
     && !members.some((m) => m.user_id === users.s4.id), kicked.error?.message ?? '');
   const row = sql1(`select all_ready_at from public.rooms where id = '${roomId}'`);
   check('キックで満室が崩れると all_ready_at は消える', row.all_ready_at === null);
-  await rpc(users.s4, 'ww_join_room', { p_room: roomId });
-  await rpc(users.s4, 'ww_set_ready', { p_room: roomId, p_ready: true });
+  // バッチ5（G13）：キックされた人は同じルームへ再入室できない
+  const rejoin = await rpc(users.s4, 'ww_join_room', { p_room: roomId });
+  check('キックされた人は再入室できない（ROOM_BANNED）',
+    rejoin.code === 'ROOM_BANNED', rejoin.code ?? 'no error');
+  await rpc(users.s5, 'ww_join_room', { p_room: roomId });
+  await rpc(users.s5, 'ww_set_ready', { p_room: roomId, p_ready: true });
 }
 
 // ---------- マスター退室→最古参へ移譲 ----------

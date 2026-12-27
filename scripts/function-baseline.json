@@ -11,8 +11,11 @@
   "insert into rooms",
   "perform kl__assert_not_penalized",
   "perform kl__assert_rules_agreed",
+  "perform kl__rate_limit",
   "perform kl__require_birthdate",
   "raise invalid_genre",
+  "raise kl_rooms",
+  "raise room_limit",
   "raise title_required",
   "raise title_too_long",
   "raise unauthenticated"
@@ -21,11 +24,16 @@
   "insert into room_members",
   "perform kl__assert_not_penalized",
   "perform kl__assert_rules_agreed",
+  "perform kl__rate_limit",
   "perform kl__require_birthdate",
   "perform ww__refresh_all_ready",
+  "raise blocked",
   "raise invite_required",
+  "raise kl_rooms",
+  "raise room_banned",
   "raise room_busy",
   "raise room_full",
+  "raise room_limit",
   "raise room_not_found",
   "raise unauthenticated"
  ],
@@ -36,6 +44,7 @@
  ],
  "ww_kick_member": [
   "delete from room_members",
+  "insert into ww_room_bans",
   "perform kl__require_birthdate",
   "perform ww__refresh_all_ready",
   "raise in_result",
@@ -55,10 +64,13 @@
  ],
  "ww__start_game_now": [
   "insert into ww_sets",
+  "raise blocked_pair",
   "raise not_all_ready",
+  "raise penalty_active",
   "raise room_busy",
   "raise room_not_found",
   "raise room_not_full",
+  "update room_members",
   "update rooms"
  ],
  "ww_start_game": [
@@ -129,6 +141,8 @@
  "kl_send_dm": [
   "insert into dm_messages",
   "perform kl__assert_not_heavy",
+  "perform kl__lock_pair",
+  "perform kl__rate_limit",
   "perform kl__require_birthdate",
   "perform kl_require_user",
   "raise blocked",
@@ -142,6 +156,7 @@
  "kl_send_group_message": [
   "insert into kl_group_messages",
   "perform kl__assert_not_heavy",
+  "perform kl__rate_limit",
   "perform kl__require_birthdate",
   "perform kl__require_group_member",
   "raise empty_message",
@@ -152,10 +167,13 @@
   "insert into coin_ledger",
   "insert into dm_messages",
   "insert into gift_history",
+  "perform kl__lock_pair",
+  "perform kl__rate_limit",
   "perform kl__require_birthdate",
   "perform kl_require_user",
   "raise blocked",
   "raise gift_not_found",
+  "raise receiver_not_ready",
   "raise self_action",
   "raise unauthenticated",
   "update profiles"

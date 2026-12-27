@@ -102,6 +102,12 @@ function foldGame(roomId) {
   sql(`update public.room_members set ready = false where room_id = '${roomId}'`);
 }
 
+/** バッチ5（G15）の同時所属・公開ホスト上限に当たらないよう部屋を畳む */
+function closeRoom(roomId) {
+  sql(`delete from public.room_members where room_id = '${roomId}'`);
+  sql(`update public.rooms set status = 'closed' where id = '${roomId}'`);
+}
+
 function secretCategory(gameId) {
   return sql1(`select category from public.ww_game_secrets where game_id = '${gameId}'`).category;
 }
@@ -149,6 +155,7 @@ const members = [users.b, users.c, users.d];
   }
   check('ジャンル指定ルームは3ゲーム全て恋愛のお題だった',
     cats.every((c) => c === '恋愛'), `実際 ${cats.join(',')}`);
+  closeRoom(roomId);
 }
 
 // ---------- おまかせルーム：ジャンルが固定されない ----------
@@ -167,6 +174,7 @@ const members = [users.b, users.c, users.d];
     const gameId = await startFullGame(host, members, roomId);
     cats.add(secretCategory(gameId));
     foldGame(roomId);
+    closeRoom(roomId);
   }
   check('おまかせは6ゲームで複数ジャンルが出た（1ジャンル固定ではない）',
     cats.size >= 2, `実際 ${cats.size} 種: ${[...cats].join(',')}`);

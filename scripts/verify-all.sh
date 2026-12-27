@@ -23,7 +23,7 @@ SUITES=(
   verify-group-db verify-gameflows-db verify-moderation2-db verify-moderation-dedup-db
   verify-spec-gaps-db verify-stall-kick-db verify-dissolve-db
   verify-logout-db verify-account-delete-db verify-audit-log-db
-  verify-security-batch3-db
+  verify-security-batch3-db verify-security-batch5-db
 )
 
 WITH_PUSH=0
