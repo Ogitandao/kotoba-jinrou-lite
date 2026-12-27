@@ -65,17 +65,65 @@ recordフィールド参照を修正（アカウント削除時の匿名化を�
   `kl_record_play_refund` で状態遷移＋コイン回収＋台帳
   （reason purchase_refund、冪等キー `play-refund:<注文ID>`）を1Tx。
 
-### 返金時のコイン回収方針（0072実装・おぎ確認待ち）
+### 返金時のコイン回収方針（2026-12-27おぎ決定）
 
-1. 有料残高 → 無料残高の順に、付与コイン数まで回収する。
-2. 既に消費済みで回収できない分は `unrecovered_coins` に記録し、
-   状態は `refunded_unrecovered`。残高をマイナスにはしない。
-3. 未回収分を将来の付与から相殺するか、利用制限をかけるかは運営判断
-   （記録は残るので遡って適用可能）。
-4. ギフト送信済み分は受信者の人気度を巻き戻さない
-   （受信者に非がないため）。不正利用が濃厚な場合はモデレーションで扱う。
-5. チャージバックは返金と同じ回収に加え、繰り返す場合は処分対象として
+おぎの表現で「返金された購入は無かったことにする運用」。
+従来方針「ギフト送信済み分は受信者の人気度を巻き戻さない
+（不正濃厚時のみモデレーション）」は2026-12-27に廃止され、
+下記2の全件回収に置き換わった。
+
+1. 残高は有料残高 → 無料残高の順に、付与コイン数まで全額回収する。
+2. 既にギフトに使われた分も全件回収する。具体的には受信者の
+   人気度を巻き戻す。ギフト回収（人気度巻き戻し）した分は
+   金額として回収済みにカウントする。未回収額は
+   「付与分 − 残高から回収した分 − ギフト回収した分」で計算し、
+   ギフト回収で賄えた分は未回収に残さない。
+3. 非公開ルーム代などサービス消費済みで回収できない分は
+   `unrecovered_coins` に記録し、状態は `refunded_unrecovered`。
+   残高をマイナスにはしない。未回収分を将来の付与から相殺するか、
+   利用制限をかけるかは運営判断（記録は残るので遡って適用可能）。
+4. チャージバックは返金と同じ回収に加え、繰り返す場合は処分対象として
    moderation_cases へ繋ぐ。
+
+**実装状態（2026-12-27実物確認）**：現行 `kl_record_play_refund`
+（0072）は残高回収のみで、人気度巻き戻しは未実装。
+課金実装時に実装変更が必要（DB適用はLiteトークン切替時）。
+必要な変更の洗い出し：
+
+- 対象テーブルは `profiles.popularity`（集計値のみ、増減履歴テーブルなし。
+  `check (popularity >= 0)` あり）と `gift_history`
+  （sender_id／receiver_id／price／created_at、0072で
+  quantity／unit_price／via／room_id／idempotency_key／
+  status='completed'|'refunded'／popularity_delta を追加）。
+  人気度加算は `kl_send_gift`（現行定義は0057）が
+  `popularity = popularity + price` で行う。減算経路は現状なし。
+  profiles のガードトリガーは SECURITY DEFINER RPC（postgres）／
+  service_role の更新を通すため、巻き戻しRPCからの減算は可能。
+- ギフトと注文の直接の紐付けはない。コインは財布で混ざり、
+  消費は無料分から先（`kl_spend_coins`）。追えるのは
+  `coin_ledger` の gift_sent 行（ref_id = gift_history.id、
+  delta_free／delta_paid の内訳付き）まで。どの購入のコインで
+  送ったかは特定できないため、課金実装時に「対象ギフトの特定ルール」
+  （例：購入時刻以降に送信されたギフトを新しい順に、未回収額まで。
+  有料分で送った分のみか価格全額か）の決定と実装が必要。
+- `kl_send_gift` は gift_history に sender／receiver／gift_key／price
+  しか入れていないため、新規ギフトの popularity_delta／unit_price は
+  null のまま（0072の補完は既存行のみ）。巻き戻し額の正本を
+  price にするか、送信時に popularity_delta を入れるよう
+  `kl_send_gift` を直すか、実装時に決める。
+- 二重巻き戻し防止：`kl_record_play_refund` 自体は注文状態で
+  冪等（refunded 等なら duplicate を返す）だが、ギフト単位の
+  巻き戻し済み記録がない。gift_history.status を
+  'completed' → 'refunded' に更新する想定でも、追記専用ガード
+  （0072／0074）が匿名化以外のUPDATEを禁止しているため現状は通らない。
+  ガードに status 遷移の例外を足すか、巻き戻し記録テーブル／
+  audit_events への記録＋一意制約で冪等化するか、実装時に決める。
+- 人気度の増減履歴が残っていないため、巻き戻しの根拠は
+  gift_history と audit_events／coin_order_events への記録で残すこと。
+  受信者が削除済み（receiver_id null化）のギフトは巻き戻し先がないため、
+  その分の扱い（回収済みカウントに含めるか）も実装時に決める。
+- DMに残るギフト表示・履歴（`dm_messages.gift_payload`）をどう扱うか
+  （表示は残す／消す／回収済み表示）は未決定。
 
 ## ガチャ（未実装・テーブル準備）
 
