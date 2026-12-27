@@ -40,7 +40,7 @@ const endpoint = `https://push.example/logout-test-${Date.now()}`;
 await A.sb.rpc('kl_touch_seen');
 let { data: p1 } = await A.sb.from('profiles').select('last_seen_at').eq('id', A.id).single();
 check('touch で last_seen_at が立つ', !!p1?.last_seen_at);
-await A.sb.from('profiles').update({ last_seen_at: null }).eq('id', A.id);
+await A.sb.rpc('kl_clear_seen'); // 0078: profiles 直接 UPDATE 封鎖の代替 RPC
 let { data: p2 } = await A.sb.from('profiles').select('last_seen_at').eq('id', A.id).single();
 check('ログアウト時の clearSeen で即オフラインになる', p2?.last_seen_at === null);
 

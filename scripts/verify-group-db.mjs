@@ -77,7 +77,7 @@ let groupId = null;
 
 // 4) 作成時のシステムメッセージが流れている（B からも見える）
 {
-  const { data } = await B.client.from('kl_group_messages').select('*').eq('group_id', groupId);
+  const { data } = await B.client.from('kl_group_messages_v').select('*').eq('group_id', groupId);
   check('B からシステム通知が見える',
     data?.length === 1 && data[0].kind === 'system' && data[0].body === 'グループが作成されました',
     JSON.stringify(data?.map((m) => m.kind)));
@@ -90,7 +90,7 @@ let groupId = null;
   const { data: rows } = await B.client.from('kl_group_members')
     .select('last_read_at, joined_at').eq('group_id', groupId).eq('user_id', B.id).single();
   const since = rows.last_read_at ?? rows.joined_at;
-  const { data: msgs } = await B.client.from('kl_group_messages')
+  const { data: msgs } = await B.client.from('kl_group_messages_v')
     .select('*').eq('group_id', groupId).gt('created_at', since)
     .not('sender_id', 'is', null).neq('sender_id', B.id);
   check('B の未読は1件', msgs?.length === 1, `count=${msgs?.length}`);
@@ -112,7 +112,7 @@ let groupId = null;
 
 // 8) 非メンバーの C は読めない・書けない
 {
-  const { data } = await C.client.from('kl_group_messages').select('*').eq('group_id', groupId);
+  const { data } = await C.client.from('kl_group_messages_v').select('*').eq('group_id', groupId);
   check('非メンバーは発言を読めない（RLS）', (data?.length ?? -1) === 0, `rows=${data?.length}`);
   const { error } = await C.client.rpc('kl_send_group_message', { p_group: groupId, p_body: 'まぜて' });
   check('非メンバーの発言は NOT_MEMBER', !!error && error.message.includes('NOT_MEMBER'), error?.message ?? '');
@@ -122,7 +122,7 @@ let groupId = null;
 {
   const { data, error } = await A.client.rpc('kl_add_group_members', { p_group: groupId, p_member_ids: [C.id] });
   check('C を追加できる', !error && data?.memberIds?.length === 3, error?.message ?? '');
-  const { data: msgs } = await A.client.from('kl_group_messages')
+  const { data: msgs } = await A.client.from('kl_group_messages_v')
     .select('*').eq('group_id', groupId).eq('kind', 'system').order('created_at');
   check('参加通知が流れる', msgs?.some((m) => m.body === '検証Cさんが参加しました'),
     JSON.stringify(msgs?.map((m) => m.body)));
@@ -140,7 +140,7 @@ let groupId = null;
   check('C が脱退できる', !error, error?.message ?? '');
   const { data: view } = await A.client.rpc('kl_rename_group', { p_group: groupId, p_name: '検証グループ改' });
   check('脱退後は2人', view?.memberIds?.length === 2, `n=${view?.memberIds?.length}`);
-  const { data } = await C.client.from('kl_group_messages').select('*').eq('group_id', groupId);
+  const { data } = await C.client.from('kl_group_messages_v').select('*').eq('group_id', groupId);
   check('脱退後は発言を読めない', (data?.length ?? -1) === 0, `rows=${data?.length}`);
 }
 

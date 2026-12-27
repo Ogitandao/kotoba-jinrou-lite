@@ -65,13 +65,13 @@ const gId = G.data.user.id;
 await new Promise((r) => setTimeout(r, 500));
 
 const { data: fProfile, error: fProfErr } = await F.sb
-  .from('profiles').select('*').eq('id', fId).single();
+  .from('profiles').select('id, public_id, display_name').eq('id', fId).single();
 check('F: プロフィールが自動作成され REST で読める', !fProfErr && Boolean(fProfile?.public_id),
   fProfErr?.message ?? `公開ID=${fProfile?.public_id}`);
 check('F: display_name がメタデータから反映された',
   fProfile?.display_name === 'E2Eフレンド1', fProfile?.display_name ?? '');
 const { data: gProfile } = await G.sb
-  .from('profiles').select('*').eq('id', gId).single();
+  .from('profiles').select('id, public_id, display_name').eq('id', gId).single();
 check('G: プロフィール自動作成＋公開ID付与', Boolean(gProfile?.public_id), gProfile?.public_id ?? '');
 
 const { data: fWallet } = await F.sb
@@ -115,7 +115,7 @@ check('F: フレンド成立後にDMを送信できる', !dmErr && dmRow?.body =
   dmErr ? rpcErr(dmErr) : dmRow?.id ?? '');
 
 const { data: gInbox } = await G.sb
-  .from('dm_messages').select('*').eq('sender_id', fId).eq('recipient_id', gId);
+  .from('kl_dm_messages_v').select('id, sender_id, recipient_id, kind, body, read_at, created_at').eq('sender_id', fId).eq('recipient_id', gId);
 check('G: 受信DMが未読（read_at=null）で見える',
   (gInbox ?? []).some((m) => m.body === DM_BODY && m.read_at === null),
   `${(gInbox ?? []).length}件`);
@@ -124,7 +124,7 @@ const { data: readCount, error: readErr } = await G.sb.rpc('kl_mark_dm_read', { 
 check('G: 既読化できる', !readErr && Number(readCount) >= 1,
   readErr ? rpcErr(readErr) : `既読化 ${readCount}件`);
 const { data: fView } = await F.sb
-  .from('dm_messages').select('read_at').eq('id', dmRow.id).single();
+  .from('kl_dm_messages_v').select('read_at').eq('id', dmRow.id).single();
 check('F: 相手の既読が反映される', Boolean(fView?.read_at));
 
 const { data: bonus1, error: bonusErr } = await F.sb.rpc('kl_claim_login_bonus');

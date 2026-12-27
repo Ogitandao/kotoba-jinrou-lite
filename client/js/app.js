@@ -4017,7 +4017,7 @@
       // アカウント削除は実アカウントがある実 DB モードでのみ出す（Sim には実アカウントが無いため）
       $('row-delete-account').classList.toggle('hidden', DATA.mode !== 'supabase');
       // ビルド表示：端末がどの版を動かしているかを目で確認するため
-      $('build-stamp').textContent = 'build 2026-12-02 16:12 / acctdel1';
+      $('build-stamp').textContent = 'build 2026-12-27 20:27 / secbatch3';
       loadPushSettings();
       openModal('modal-settings');
     });

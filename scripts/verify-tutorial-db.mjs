@@ -96,7 +96,7 @@ check('ようこそDM本文にチュートリアルへの案内が含まれる',
   (welcome[0]?.body ?? '').includes('チュートリアルはこちら')
   && (welcome[0]?.body ?? '').includes('ようこそ'),
   (welcome[0]?.body ?? '').slice(0, 40));
-const viaRest = await A.sb.from('dm_messages').select('kind, body')
+const viaRest = await A.sb.from('kl_dm_messages_v').select('kind, body')
   .eq('recipient_id', A.id).eq('kind', 'welcome');
 check('ようこそDMは本人の REST 読み取りでも見える',
   !viaRest.error && viaRest.data?.length === 1);

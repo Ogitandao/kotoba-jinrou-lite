@@ -81,9 +81,9 @@ check('A: 登録直後の birthdate は NULL', birthdateOf(A.id) === null);
   check('A: 2回目は BIRTHDATE_ALREADY_SET', again.code === 'BIRTHDATE_ALREADY_SET',
     again.error?.message ?? 'エラーなし');
   check('A: 値は最初のまま', birthdateOf(A.id) === '2000-04-01');
-  // 本人が REST で直接書き換えようとしても guard が巻き戻す
+  // 本人が REST で直接書き換えようとしても封鎖される（0079: 直接 UPDATE 権限なし）
   const upd = await A.sb.from('profiles').update({ birthdate: '1990-01-01' }).eq('id', A.id);
-  check('A: 直接 UPDATE のエラーは出ない（巻き戻し方式）', !upd.error, upd.error?.message ?? '');
+  check('A: 直接 UPDATE は拒否される', Boolean(upd.error), upd.error?.message ?? 'エラーなし');
   check('A: 直接 UPDATE しても birthdate は不変', birthdateOf(A.id) === '2000-04-01');
 }
 

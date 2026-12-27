@@ -154,7 +154,7 @@ check('招待のない C の入室は INVITE_REQUIRED', joinNoInvite.code === 'I
 const invOk = await rpc(A, 'kl_send_invite', { p_to: B.id, p_room: roomId });
 check('招待がパスワードなしで送れる', !invOk.error && invOk.data?.kind === 'invite',
   invOk.code ?? '');
-const dmB = await B.sb.from('dm_messages').select('*')
+const dmB = await B.sb.from('kl_dm_messages_v').select('*')
   .eq('kind', 'invite').eq('sender_id', A.id).order('created_at', { ascending: false }).limit(1);
 const payload = dmB.data?.[0]?.invite_payload;
 check('B の DM に招待カードが届く（roomId／roomTitleのみ・password なし）',
@@ -177,7 +177,7 @@ const pubRes = await rpc(A, 'ww_create_room', {
 });
 const invPub = await rpc(A, 'kl_send_invite', { p_to: B.id, p_room: pubRes.data?.id });
 check('公開ルームの招待はパスワードなしで送れる', !invPub.error, invPub.code ?? '');
-const dmB2 = await B.sb.from('dm_messages').select('*')
+const dmB2 = await B.sb.from('kl_dm_messages_v').select('*')
   .eq('kind', 'invite').eq('sender_id', A.id).order('created_at', { ascending: false }).limit(1);
 check('公開招待の payload にも password キーは無い',
   dmB2.data?.[0]?.invite_payload?.roomId === pubRes.data?.id
