@@ -92,7 +92,7 @@ const join = await rpc(B.sb, 'ww_join_room', { p_room: roomId });
 check('B が A のルームへ入室できる', !join.error, join.error?.message ?? '');
 
 const push = await rpc(A.sb, 'kl_save_push_subscription', {
-  p_endpoint: `https://push.example/acctdel-${stamp}`, p_p256dh: 'p', p_auth: 'a',
+  p_endpoint: `https://fcm.googleapis.com/fcm/send/acctdel-${stamp}`, p_p256dh: 'A'.repeat(87), p_auth: 'B'.repeat(22),
 });
 check('A のプッシュ購読を保存できる', !push.error, push.error?.message ?? '');
 await A.sb.from('kl_push_prefs').upsert({ user_id: A.id, master: true, dm: true });
@@ -179,8 +179,9 @@ check('B はグループのメンバーのまま',
 check('A のグループ発言は消えている',
   count(`select count(*)::int as n from public.kl_group_messages where group_id = '${groupId}' and sender_id = '${A.id}'`) === 0);
 
-check('A のルームが消えている',
-  count(`select count(*)::int as n from public.rooms where id = '${roomId}'`) === 0);
+// G21: ホスト削除ではルームを連鎖削除せず、最古参の他メンバーへ移譲する
+check('A のルームはホストが B へ移譲されて存続する',
+  sql1(`select host_id from public.rooms where id = '${roomId}'`).host_id === B.id);
 
 check('reports は reporter=A の行が消えている',
   count(`select count(*)::int as n from public.reports where reporter_id = '${A.id}'`) === 0);

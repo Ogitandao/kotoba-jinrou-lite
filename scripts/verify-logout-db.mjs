@@ -36,7 +36,8 @@ async function signup(tag) {
 
 const A = await signup('a');
 const B = await signup('b');
-const endpoint = `https://push.example/logout-test-${Date.now()}`;
+const endpoint = `https://fcm.googleapis.com/fcm/send/logout-test-${stamp}`;
+const P256 = 'A'.repeat(87), AUTHK = 'B'.repeat(22);
 
 // 1. オンライン表示：touch → 立つ、clearSeen 相当 → 即消える
 await A.sb.rpc('kl_touch_seen');
@@ -50,13 +51,13 @@ check('ログアウト時の clearSeen で即オフラインになる', p2?.last
 //    RLS のため PostgREST の upsert では付け替えできない（42501）。
 //    migration 0067 の RPC kl_save_push_subscription 経由が正道。
 //    RPC がまだ無い環境では、この節は SKIP として数えない。
-await A.sb.from('kl_push_subscriptions').upsert(
-  { user_id: A.id, endpoint, p256dh: 'p', auth: 'a' }, { onConflict: 'endpoint' });
+await A.sb.rpc('kl_save_push_subscription',
+  { p_endpoint: endpoint, p_p256dh: P256, p_auth: AUTHK });
 let { data: aRows } = await A.sb.from('kl_push_subscriptions').select('user_id').eq('endpoint', endpoint);
 check('A の購読が保存される', aRows?.length === 1 && aRows[0].user_id === A.id);
 let keepForDelete = false;
 const { error: rpcErr } = await B.sb.rpc('kl_save_push_subscription',
-  { p_endpoint: endpoint, p_p256dh: 'p', p_auth: 'a' });
+  { p_endpoint: endpoint, p_p256dh: P256, p_auth: AUTHK });
 if (rpcErr && /kl_save_push_subscription/.test(rpcErr.message ?? '')) {
   console.log('SKIP  購読の付け替え2件（RPC 未適用：migration 0067 待ち）');
   await A.sb.from('kl_push_subscriptions').delete().eq('endpoint', endpoint);
@@ -74,8 +75,8 @@ if (rpcErr && /kl_save_push_subscription/.test(rpcErr.message ?? '')) {
 //    （付け替え節が SKIP のときは A の行も既に消してあるので、
 //      ここでは A が自分で保存→削除する形で確認する）
 if (!keepForDelete) {
-  await A.sb.from('kl_push_subscriptions').upsert(
-    { user_id: A.id, endpoint, p256dh: 'p', auth: 'a' }, { onConflict: 'endpoint' });
+  await A.sb.rpc('kl_save_push_subscription',
+    { p_endpoint: endpoint, p_p256dh: P256, p_auth: AUTHK });
   await A.sb.from('kl_push_subscriptions').delete().eq('endpoint', endpoint);
   let { data: aRows3 } = await A.sb.from('kl_push_subscriptions').select('user_id').eq('endpoint', endpoint);
   check('ログアウト時の購読解除で自分の行が消える', (aRows3?.length ?? 0) === 0);

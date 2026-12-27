@@ -2165,7 +2165,7 @@
       // realtime.send で流す Broadcast を受ける。貯めない・その場限り
       subscribeTicker(onEvent) {
         if (tickerChannel) return () => {};
-        tickerChannel = getClient().channel('kl-ticker')
+        tickerChannel = getClient().channel('kl-ticker', { config: { private: true } })
           .on('broadcast', { event: 'event' }, (msg) => {
             try { onEvent(msg.payload); } catch { /* 表示側の失敗は無視 */ }
           })

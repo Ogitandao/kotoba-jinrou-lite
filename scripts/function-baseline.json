@@ -3,6 +3,7 @@
   "insert into coin_ledger",
   "insert into coin_wallets",
   "insert into dm_messages",
+  "insert into penalty_events",
   "insert into profiles"
  ],
  "ww_create_room": [
@@ -189,11 +190,19 @@
  "kl_save_push_subscription": [
   "delete from kl_push_subscriptions",
   "insert into kl_push_subscriptions",
-  "raise not_signed_in"
+  "raise kl_push_ep",
+  "raise kl_push_user",
+  "raise not_signed_in",
+  "raise push_endpoint_invalid",
+  "raise push_keys_invalid",
+  "raise push_subscription_owned"
  ],
  "kl_delete_my_account": [
+  "insert into kl_deleted_account_traces",
   "raise not_authenticated",
   "update kl_groups",
+  "update room_members",
+  "update rooms",
   "update ww_game_secrets",
   "update ww_games",
   "update ww_sets",

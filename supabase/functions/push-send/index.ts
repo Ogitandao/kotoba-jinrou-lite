@@ -19,6 +19,15 @@ import webpush from "npm:web-push@3.6.7";
 
 const APP_NAME = "ことば人狼";
 
+// G17: 送信前にも endpoint を再検証する（DB側 0083 と同じ許可リスト）。
+// 保存済み行が汚染されていても任意URLへ VAPID 署名付きPOSTを送らない
+const PUSH_ENDPOINT_RE =
+  /^https:\/\/(fcm\.googleapis\.com|web\.push\.apple\.com|[a-z0-9-]+\.push\.services\.mozilla\.com|[a-z0-9-]+\.notify\.windows\.com)(\/[^\s]*)?$/;
+function isAllowedPushEndpoint(endpoint: unknown): endpoint is string {
+  return typeof endpoint === "string" && endpoint.length >= 20 &&
+    endpoint.length <= 2048 && PUSH_ENDPOINT_RE.test(endpoint);
+}
+
 function json(obj: unknown, status = 200) {
   return new Response(JSON.stringify(obj), {
     status,
@@ -60,25 +69,31 @@ Deno.serve(async (req) => {
     payload: Record<string, string>,
     category: "dm" | "invite" | "announce" | "comeback" | null,
   ): Promise<number> {
-    const { data: prefs } = await supabase
+    const { data: prefs, error: prefsErr } = await supabase
       .from("kl_push_prefs")
       .select("master, dm, invite, announce, comeback")
       .eq("user_id", userId)
       .maybeSingle();
+    // G18: prefs取得に失敗したら送らない（fail-closed）。
+    // 行が無い場合だけ、購読保存＝同意として既定ONで扱う
+    if (prefsErr) return 0;
     const p = prefs ?? { master: true, dm: true, invite: true, announce: true, comeback: true };
     if (!p.master) return 0;
     if (category && (p as Record<string, boolean>)[category] === false) return 0;
-    const { data: subs } = await supabase
+    const { data: subs, error: subsErr } = await supabase
       .from("kl_push_subscriptions")
       .select("id, endpoint, p256dh, auth")
-      .eq("user_id", userId);
+      .eq("user_id", userId)
+      .limit(10);
+    if (subsErr) return 0;
     let sent = 0;
     for (const s of subs ?? []) {
+      if (!isAllowedPushEndpoint(s.endpoint)) continue;
       try {
         await webpush.sendNotification(
           { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
           JSON.stringify(payload),
-          { TTL: 60 * 60 * 6 },
+          { TTL: 60 * 60 * 6, timeout: 10000 },
         );
         sent++;
       } catch (e) {

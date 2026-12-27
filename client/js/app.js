@@ -645,8 +645,12 @@
     const raw = atob((b64 + pad).replace(/-/g, '+').replace(/_/g, '/'));
     return Uint8Array.from([...raw].map((c) => c.charCodeAt(0)));
   }
+  // ログアウト世代：進行中の購読保存がログアウト後に前のアカウントへ
+  // 再接続しないよう、teardown で世代を進めて保存直前に照合する（G18）
+  let pushGeneration = 0;
   async function ensurePushSubscription() {
     if (!pushSupported()) return false;
+    const gen = pushGeneration;
     const perm = await Notification.requestPermission();
     if (perm !== 'granted') return false;
     const reg = await navigator.serviceWorker.ready;
@@ -658,6 +662,7 @@
       });
     }
     const j = sub.toJSON();
+    if (gen !== pushGeneration) return false;
     if (j.endpoint && j.keys?.p256dh && j.keys?.auth) {
       await DATA.savePushSubscription({ endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth });
     }
@@ -669,6 +674,7 @@
   // 入り直しても前のアカウント宛の通知が届き、タップすると今の
   // セッションの空のトーク画面が開いてしまう
   async function teardownPushAndPresence() {
+    pushGeneration++;
     try {
       if (pushSupported()) {
         const reg = await navigator.serviceWorker.ready;
@@ -3960,7 +3966,8 @@
       onlineRefreshBusy = false;
     }, 30 * 1000);
     if (pushSupported() && Notification.permission === 'granted') {
-      ensurePushSubscription().catch(() => {});
+      // アプリ内の通知ON（master）を確認してから保存する（G18）
+      syncPushSubscription().catch(() => {});
     }
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.addEventListener('message', (e) => {
@@ -4017,7 +4024,7 @@
       // アカウント削除は実アカウントがある実 DB モードでのみ出す（Sim には実アカウントが無いため）
       $('row-delete-account').classList.toggle('hidden', DATA.mode !== 'supabase');
       // ビルド表示：端末がどの版を動かしているかを目で確認するため
-      $('build-stamp').textContent = 'build 2026-12-27 20:27 / secbatch3';
+      $('build-stamp').textContent = 'build 2026-12-27 22:52 / secbatch6';
       loadPushSettings();
       openModal('modal-settings');
     });
