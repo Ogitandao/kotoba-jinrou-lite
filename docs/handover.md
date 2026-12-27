@@ -1686,3 +1686,7 @@ Cloudflare Pages デプロイは自動完結できず、おぎの操作待ち。
   変更日：12/26（JST）に1コミット（187e59c、監査0072適用・キック理由0073・追記専用ガード0074）。同日昼のトークン切替スタンバイで関数ガードPASS（22関数）・verify-all全32スイート通過・開き部屋0件を確認済み。12/27 01:00時点の未コミット変更なし。
   関数ガードは未実施：保管トークンが本家用に戻っており、Lite（dtdwkluanoaqiaruzbwe）へのクエリは HTTP 403。本家 werewolf-battle（tufdefvnwclgzdyrsyki）へのクエリは成功し、トークン向きの切り分けは確定。責務脱落の検知ではなく認証到達不可。
   verify-all は13/32グリーン：UI・sim系13スイート全パス（lobby 76/76、social-ui 90/90、game-ui 125/125、spec-gaps-ui 61、icons 24/24、social 45/45、penalty 83、fresh 9/9、supabase-mode 8/8、wordwolf-db 81、e2e-session 29/29、logout-db 7/7。kick-side は一括実行時に1件失敗したが単独再実行 14/14 ALL PASS で一過性のタイミング揺らぎと判断）。失敗は関数ガード＋実DB 18スイート（startflow/penalty/genre/icons-invite/ng/appeals/auth/clear/ticker/tutorial/group/gameflows/moderation2/spec-gaps/stall-kick/dissolve/account-delete/audit-log の各 -db）で、全て同一の403が原因。verify-push-db は既定除外のまま実行していない。製品側の回帰を示す失敗はなし。失敗したDBスイートは最初のクエリで停止しており部屋は作っていない。本番の開き部屋確認も同403で未実施（未検証。直近の確認は12/26昼の0件）。
+
+■ 日次チェック（2026-12-28）
+  変更日：12/27（JST）に11コミット（セキュリティ修正バッチ1〜6、migration 0075〜0083本番適用ほか）。チェック実行中にバッチ7（d5617d8、migration 0084）も追加コミットされた。関数ガード PASS（22関数、責務脱落・未確認の追加なし）。保管トークンはLite用で実DB到達可。
+  verify-all は38スイート（push除外）で実質38/38グリーン。初回一括実行では moderation2-db（24/25）・security-batch6-db（1件）・security-batch7-db（後片付けの開き部屋1件）の3スイートが失敗したが、原因はバッチ7作業側が01:03に開始した別の verify-all との並行実行による干渉（実DBスイート並行は誤判定の元）。並行側の終了後、失敗3スイートを単独再実行し moderation2-db 25/25・security-batch6-db 29件・security-batch7-db 54/54 の全PASSを確認。製品側の回帰なし。本番の開き部屋は最終確認で0件（干渉中に一時的に見えた検証ルームは解消済み、実ユーザーの部屋への操作なし）。
