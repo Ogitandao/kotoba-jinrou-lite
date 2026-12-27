@@ -13,7 +13,7 @@
 cd "$(dirname "$0")/.." || exit 1
 
 SUITES=(
-  function-guards.py
+  function-guards.py verify-build-config
   verify-lobby verify-social-ui verify-game-ui verify-kick-side
   verify-spec-gaps-ui verify-icons verify-social verify-penalty
   verify-fresh verify-supabase-mode verify-wordwolf-db
@@ -44,19 +44,22 @@ if [ "$#" -gt 0 ]; then
 fi
 
 FAILED=()
+# 予測可能な一時ファイルはシンボリックリンク追随で上書き事故になるため mktemp 化（G11）
+VA_OUT="$(mktemp)"
+trap 'rm -f "$VA_OUT"' EXIT
 for s in "${SUITES[@]}"; do
   echo "===== $s"
   if [ "$s" = "function-guards.py" ]; then
-    python3 scripts/function-guards.py > /tmp/va-out.txt 2>&1
+    python3 scripts/function-guards.py > "$VA_OUT" 2>&1
   else
-    timeout 600 node "scripts/$s.mjs" > /tmp/va-out.txt 2>&1
+    timeout 600 node "scripts/$s.mjs" > "$VA_OUT" 2>&1
   fi
   rc=$?
-  tail -1 /tmp/va-out.txt
+  tail -1 "$VA_OUT"
   if [ $rc -ne 0 ]; then
     FAILED+=("$s")
     echo "!!!!! $s FAILED (rc=$rc) — 出力の末尾:"
-    tail -5 /tmp/va-out.txt
+    tail -5 "$VA_OUT"
   fi
 done
 

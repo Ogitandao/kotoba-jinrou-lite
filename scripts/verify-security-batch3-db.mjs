@@ -18,8 +18,8 @@
 // テスト用アカウント・データは終了時に全て削除する（実ユーザーに触れない）。
 import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
-import { randomBytes } from 'node:crypto';
 import { createClient } from '../client/vendor/supabase.js';
+import { TEST_PASSWORD, TEST_STAMP } from './test-accounts.mjs';
 
 const results = [];
 function check(name, ok, detail = '') {
@@ -32,8 +32,8 @@ const cfg = JSON.parse(
     .match(/\{[\s\S]*\}/)[0]);
 const REF = 'dtdwkluanoaqiaruzbwe';
 const HELPER = '/home/hatch/workspace/custom-connectors/custom.supabase/bin/supabase_api.py';
-const PW = randomBytes(18).toString('base64url') + '!9';
-const stamp = Date.now().toString(36) + randomBytes(3).toString('hex');
+const PW = TEST_PASSWORD;
+const stamp = TEST_STAMP;
 const userIds = [];
 const roomIds = [];
 const groupIds = [];

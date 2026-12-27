@@ -13,6 +13,7 @@
 import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { createClient } from '../client/vendor/supabase.js';
+import { TEST_PASSWORD, TEST_STAMP } from './test-accounts.mjs';
 
 const cfg = JSON.parse(
   readFileSync(new URL('../client/kl-config.js', import.meta.url), 'utf8')
@@ -21,8 +22,8 @@ const URL_ = cfg.supabaseUrl;
 const KEY = cfg.supabaseKey;
 const REF = 'dtdwkluanoaqiaruzbwe';
 const HELPER = '/home/hatch/workspace/custom-connectors/custom.supabase/bin/supabase_api.py';
-const pw = String.fromCharCode(76, 105, 116, 101, 45, 65, 117, 45, 50, 48, 50, 54, 33);
-const stamp = Date.now();
+const pw = TEST_PASSWORD;
+const stamp = TEST_STAMP;
 
 let failures = 0;
 const check = (name, ok, detail = '') => {

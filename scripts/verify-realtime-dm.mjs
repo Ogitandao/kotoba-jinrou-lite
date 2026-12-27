@@ -4,7 +4,7 @@
 // - SQL API 経由で B→A の DM を1件 INSERT し、イベントが
 //   制限時間内に届くことを確認する（クライアントの subscribeDm と同じ経路）
 // 実行：node scripts/verify-realtime-dm.mjs（client/kl-config.js が必要）
-// 注意：実行のたびにテストユーザーが増える。パスワードは文字コードから組む。
+// 検証用アカウントは終了時に自動削除される（scripts/test-accounts.mjs）。
 // 注意2：むぜたんのVMからは WebSocket がプロキシに弾かれて購読が
 // CHANNEL_ERROR（transport failure）になる（2026-11-25 確認）。
 // 実地の最終確認は、実機2台＋実アカウントでの認証フェーズ時に行う。
@@ -12,6 +12,7 @@
 import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { createClient } from '../client/vendor/supabase.js';
+import { TEST_PASSWORD, TEST_STAMP } from './test-accounts.mjs';
 
 const cfg = JSON.parse(
   readFileSync(new URL('../client/kl-config.js', import.meta.url), 'utf8')
@@ -21,8 +22,8 @@ const KEY = cfg.supabaseKey;
 const REF = 'dtdwkluanoaqiaruzbwe';
 const HELPER = '/home/hatch/workspace/custom-connectors/custom.supabase/bin/supabase_api.py';
 const sql = (q) => execFileSync('python3', [HELPER, 'query', REF, q], { encoding: 'utf8' });
-const pw = String.fromCharCode(76, 105, 116, 101, 45, 82, 84, 45, 50, 48, 50, 54, 33); // Lite-RT-2026!
-const stamp = Date.now();
+const pw = TEST_PASSWORD;
+const stamp = TEST_STAMP;
 const emailA = `kl.lite.rt.a.${stamp}@gmail.com`;
 const emailB = `kl.lite.rt.b.${stamp}@gmail.com`;
 

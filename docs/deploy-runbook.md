@@ -73,7 +73,9 @@ production branch＝`master`、URL は https://werewolf-battle-revival.pages.dev
      - 値の確認場所：https://supabase.com/dashboard →
        プロジェクト `kotoba-jinrou-lite` → Settings → API Keys →
        **Publishable key**（`sb_publishable_` で始まるもの）
-     - **Secret key（`sb_secret_`）は絶対に入れない**
+     - **Secret key（`sb_secret_`）は絶対に入れない**（2026-12-27以降、
+       build-pages-config.mjs がキー種別を検証し、publishable / anon
+       以外・未設定ではビルド自体が失敗する）
      - 実値はこの手順書にもチャットにも書かない。ダッシュボードで
        コピーして直接貼る
 6. 「Save and Deploy」を押す → 初回デプロイが走る

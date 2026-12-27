@@ -7,9 +7,10 @@
 //   Part 3: クライアントのデータアダプタ（SupabaseBackend）を実
 //           セッションのクライアントで駆動し、実データが引けるか
 // 実行：npm run verify:e2e-session（client/kl-config.js が必要）
-// 注意：実行のたびにテストユーザー2名が増える（test_marker 付き）。
+// 検証用アカウントは終了時に自動削除される（scripts/test-accounts.mjs）。
 import { readFileSync } from 'node:fs';
 import { createClient } from '../client/vendor/supabase.js';
+import { TEST_PASSWORD, TEST_STAMP } from './test-accounts.mjs';
 
 const results = [];
 function check(name, ok, detail = '') {
@@ -21,8 +22,8 @@ const cfgText = readFileSync(new URL('../client/kl-config.js', import.meta.url),
 const cfg = JSON.parse(cfgText.match(/\{[\s\S]*\}/)[0]);
 const URL_ = cfg.supabaseUrl;
 const KEY = cfg.supabaseKey;
-const PASSWORD = 'Lite-E2E-2026-Pass!';
-const stamp = new Date().toISOString().replace(/[-:TZ.]/g, '').slice(0, 14);
+const PASSWORD = TEST_PASSWORD;
+const stamp = TEST_STAMP;
 const mkClient = () => createClient(URL_, KEY, {
   auth: { persistSession: false, autoRefreshToken: false },
 });
@@ -81,15 +82,24 @@ check('F: 財布が無料100／課金0で作られた',
   `free=${fWallet?.free_balance} paid=${fWallet?.paid_balance}`);
 
 // ---------- Part 2: 実 JWT でのソーシャル実利用 ----------
-const A_PUBLIC_ID = 'GUV6JSL3'; // 既存テストA（SQL作成、handover 参照）
+// 検索・申請の相手もこの実行で作った検証用アカウントを使う
+// （旧: 本番に残置された既存テストAへ申請していた。G11で廃止）
+const H = await signup('h', 'E2Eフレンド3');
+check('H: サインアップ＋即セッション', !H.error && Boolean(H.data?.session?.access_token),
+  H.error?.message ?? '');
+const hId = H.data.user.id;
+await new Promise((r) => setTimeout(r, 500));
+const { data: hProfile } = await H.sb
+  .from('profiles').select('id, public_id, display_name').eq('id', hId).single();
+const A_PUBLIC_ID = hProfile?.public_id;
 const { data: searchA, error: searchAErr } = await F.sb.rpc('kl_search_user', { p_public_id: A_PUBLIC_ID });
-check('F: 公開ID検索で既存テストAが見つかる（relation=none）',
+check('F: 公開ID検索でHが見つかる（relation=none）',
   !searchAErr && searchA?.[0]?.public_id === A_PUBLIC_ID && searchA?.[0]?.relation === 'none',
   searchAErr?.message ?? JSON.stringify(searchA?.[0] ?? null));
 const aId = searchA?.[0]?.id;
 
 const { data: reqA, error: reqAErr } = await F.sb.rpc('kl_send_friend_request', { p_to: aId });
-check('F: 既存テストAへフレンド申請できる', !reqAErr && reqA === 'requested',
+check('F: Hへフレンド申請できる', !reqAErr && reqA === 'requested',
   reqAErr ? rpcErr(reqAErr) : String(reqA));
 
 const { data: reqG, error: reqGErr } = await F.sb.rpc('kl_send_friend_request', { p_to: gId });

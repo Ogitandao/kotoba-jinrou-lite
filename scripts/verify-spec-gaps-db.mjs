@@ -10,6 +10,7 @@
 import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { createClient } from '../client/vendor/supabase.js';
+import { TEST_PASSWORD, TEST_STAMP } from './test-accounts.mjs';
 
 const results = [];
 function check(name, ok, detail = '') {
@@ -24,8 +25,8 @@ const URL_ = cfg.supabaseUrl;
 const KEY = cfg.supabaseKey;
 const REF = 'dtdwkluanoaqiaruzbwe';
 const HELPER = '/home/hatch/workspace/custom-connectors/custom.supabase/bin/supabase_api.py';
-const PW = String.fromCharCode(76, 105, 116, 101, 45, 71, 97, 112, 115, 45, 50, 48, 50, 54, 33);
-const stamp = new Date().toISOString().replace(/[-:TZ.]/g, '').slice(0, 14);
+const PW = TEST_PASSWORD;
+const stamp = TEST_STAMP;
 
 function sql(q) {
   let lastErr;
@@ -186,11 +187,18 @@ async function befriend(a, b) {
   await befriend(O, Y);
   const g = await rpc(O, 'kl_create_group', { p_name: '上限検証グループ', p_member_ids: [F1.id] });
   if (g.error) throw new Error(`§7-9 グループ作成失敗: ${g.code}`);
-  // 49人まで SQL で埋める（残り47人は既存ユーザーから流用）
+  // 49人まで埋める。詰め込み要員は実ユーザーから流用せず、この実行専用の
+  // 検証アカウント（パスワード無し＝ログイン不可、stamp一致で終了時に削除）
+  // を47件作って入れる（G11：実ユーザーをテストグループへ入れる経路の封鎖）。
+  sql(`insert into auth.users (id, email, raw_user_meta_data)
+    select gen_random_uuid(),
+           'kl.lite.gaps.capfill' || i || '${stamp}@gmail.com',
+           jsonb_build_object('test_marker', 'test/lite',
+                              'display_name', '上限詰め込み' || i)
+      from generate_series(1, 47) as i`);
   sql(`insert into public.kl_group_members (group_id, user_id)
     select '${g.data.id}', id from auth.users
-    where id not in ('${O.id}', '${F1.id}', '${X.id}', '${Y.id}')
-    limit 47
+     where email like 'kl.lite.gaps.capfill%${stamp}@gmail.com'
     on conflict do nothing`);
   const cnt = sql1(`select count(*)::int as n from public.kl_group_members where group_id = '${g.data.id}'`);
   check('§7-9 （前提）グループは49人になっている', Number(cnt.n) === 49, JSON.stringify(cnt));

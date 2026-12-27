@@ -7,7 +7,7 @@
 //   （カテゴリ抽選→そのカテゴリからペア抽選）
 // - ゲーム中は全プレイヤーにジャンルが返る（ww_player_view.category）
 // 実行：npm run verify:genre-db（client/kl-config.js が必要）
-// 注意：実行のたびにテストユーザーが増える（test_marker 付き）。
+// 検証用アカウントは終了時に自動削除される（scripts/test-accounts.mjs）。
 // 開始したゲームは放置されるため、後で見回りにより参加テスト
 // ユーザーへ離脱ペナルティが付くことがある（テスト用なので実害なし）。
 // 複数ゲームの確認では、開始済みゲームをオーナー SQL で畳んでから
@@ -15,6 +15,7 @@
 import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { createClient } from '../client/vendor/supabase.js';
+import { TEST_PASSWORD, TEST_STAMP } from './test-accounts.mjs';
 
 const results = [];
 function check(name, ok, detail = '') {
@@ -29,8 +30,8 @@ const URL_ = cfg.supabaseUrl;
 const KEY = cfg.supabaseKey;
 const REF = 'dtdwkluanoaqiaruzbwe';
 const HELPER = '/home/hatch/workspace/custom-connectors/custom.supabase/bin/supabase_api.py';
-const PASSWORD = 'Lite-E2E-2026-Pass!';
-const stamp = new Date().toISOString().replace(/[-:TZ.]/g, '').slice(0, 14);
+const PASSWORD = TEST_PASSWORD;
+const stamp = TEST_STAMP;
 
 function sql(q) {
   const out = execFileSync('python3', [HELPER, 'query', REF, q],
@@ -52,7 +53,7 @@ async function signup(tag) {
   const email = `kl.lite.genre.${tag}${stamp}@gmail.com`;
   const { data, error } = await sb.auth.signUp({
     email,
-    password: 'Lite-E2E-2026-Pass!',
+    password: PASSWORD,
     options: { data: { test_marker: 'test/lite', display_name: `ジャンル検証${tag}` } },
   });
   if (error || !data?.session) throw new Error(`signup ${tag} 失敗: ${error?.message ?? 'session なし'}`);

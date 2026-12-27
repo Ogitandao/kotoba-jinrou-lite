@@ -6,10 +6,11 @@
 // - マスター放置：3回の記録 → sweep で確定し、警告/処分のシステムDMが届く
 // - モデレーション：finalize で違反確定 → 処分イベント＋システムDMが届く
 // 実行：node scripts/verify-gameflows-db.mjs（client/kl-config.js が必要）
-// 注意：実行のたびにテストユーザーが増える（使い捨て前提）
+// 検証用アカウントは終了時に自動削除される（scripts/test-accounts.mjs）
 import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { createClient } from '../client/vendor/supabase.js';
+import { TEST_PASSWORD, TEST_STAMP } from './test-accounts.mjs';
 
 const cfg = JSON.parse(
   readFileSync(new URL('../client/kl-config.js', import.meta.url), 'utf8')
@@ -18,8 +19,8 @@ const URL_ = cfg.supabaseUrl;
 const KEY = cfg.supabaseKey;
 const REF = 'dtdwkluanoaqiaruzbwe';
 const HELPER = '/home/hatch/workspace/custom-connectors/custom.supabase/bin/supabase_api.py';
-const pw = String.fromCharCode(76, 105, 116, 101, 45, 71, 102, 45, 50, 48, 50, 54, 33);
-const stamp = new Date().toISOString().replace(/[-:TZ.]/g, '').slice(0, 14);
+const pw = TEST_PASSWORD;
+const stamp = TEST_STAMP;
 
 let failures = 0;
 const check = (name, ok, detail = '') => {

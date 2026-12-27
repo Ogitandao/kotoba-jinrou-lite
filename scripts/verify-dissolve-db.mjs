@@ -8,6 +8,7 @@
 import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { createClient } from '../client/vendor/supabase.js';
+import { TEST_PASSWORD, TEST_STAMP } from './test-accounts.mjs';
 
 const results = [];
 function check(name, ok, detail = '') {
@@ -22,8 +23,8 @@ const URL_ = cfg.supabaseUrl;
 const KEY = cfg.supabaseKey;
 const REF = 'dtdwkluanoaqiaruzbwe';
 const HELPER = '/home/hatch/workspace/custom-connectors/custom.supabase/bin/supabase_api.py';
-const PW = String.fromCharCode(76, 105, 116, 101, 45, 68, 105, 115, 115, 45, 50, 48, 50, 54, 33);
-const stamp = new Date().toISOString().replace(/[-:TZ.]/g, '').slice(0, 14);
+const PW = TEST_PASSWORD;
+const stamp = TEST_STAMP;
 
 function sql(q) {
   let lastErr;

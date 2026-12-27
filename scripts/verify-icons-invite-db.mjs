@@ -11,12 +11,13 @@
 //   invite_payload に password は載らない。招待DMがない人の
 //   ww_join_room は INVITE_REQUIRED、招待された側は入室できる
 // 実行：npm run verify:icons-invite-db（client/kl-config.js が必要）
-// 注意：実行のたびにテストユーザーが増える（test_marker 付き）。
+// 検証用アカウントは終了時に自動削除される（scripts/test-accounts.mjs）。
 // パスワード類はリテラルで書かず文字コードから組み立てる（過去に
 // 書き込み経路で平文が置換された事象があったため）。
 import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { createClient } from '../client/vendor/supabase.js';
+import { TEST_PASSWORD, TEST_STAMP } from './test-accounts.mjs';
 
 const results = [];
 function check(name, ok, detail = '') {
@@ -31,8 +32,8 @@ const URL_ = cfg.supabaseUrl;
 const KEY = cfg.supabaseKey;
 const REF = 'dtdwkluanoaqiaruzbwe';
 const HELPER = '/home/hatch/workspace/custom-connectors/custom.supabase/bin/supabase_api.py';
-const PASSWORD = String.fromCharCode(76, 105, 116, 101, 45, 69, 50, 69, 45, 50, 48, 50, 54, 45, 80, 97, 115, 115, 33);
-const stamp = new Date().toISOString().replace(/[-:TZ.]/g, '').slice(0, 14);
+const PASSWORD = TEST_PASSWORD;
+const stamp = TEST_STAMP;
 
 function sql(q) {
   let lastErr;

@@ -7,12 +7,14 @@
 // removePushSubscription）と同一の PostgREST 操作で検証する。
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
+import { TEST_PASSWORD, TEST_STAMP } from './test-accounts.mjs';
 const require = createRequire(new URL('../client/', import.meta.url));
 const { createClient } = require('../client/vendor/supabase.js');
 const cfg = fs.readFileSync(new URL('../client/kl-config.js', import.meta.url), 'utf8');
 const url = /https:\/\/[a-z0-9]+\.supabase\.co/.exec(cfg)[0];
 const key = /sb_publishable_[A-Za-z0-9_-]+/.exec(cfg)[0];
-const pw = String.fromCharCode(76, 105, 116, 101, 45, 65, 117, 50, 48, 50, 54, 33);
+const pw = TEST_PASSWORD;
+const stamp = TEST_STAMP;
 
 let pass = 0, fail = 0;
 function check(name, cond, extra = '') {
@@ -21,7 +23,7 @@ function check(name, cond, extra = '') {
 }
 async function signup(tag) {
   const sb = createClient(url, key);
-  const email = `kl.lite.logout.${tag}${Date.now()}@gmail.com`;
+  const email = `kl.lite.logout.${tag}${stamp}@gmail.com`;
   const { data, error } = await sb.auth.signUp({ email, password: pw });
   if (error) throw new Error(`signup ${tag}: ${error.message}`);
   if (!data.session) {

@@ -2,10 +2,11 @@
 // - テストユーザー A/B/C/D を作り、フレンド関係は SQL で用意する
 // - 実際の認証セッションで RPC と RLS を叩く（アダプタと同じ経路）
 // 実行：node scripts/verify-group-db.mjs（client/kl-config.js が必要）
-// 注意：実行のたびにテストユーザーが増える。パスワードは文字コードから組む。
+// 検証用アカウントは終了時に自動削除される（scripts/test-accounts.mjs）。
 import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { createClient } from '../client/vendor/supabase.js';
+import { TEST_PASSWORD, TEST_STAMP } from './test-accounts.mjs';
 
 const cfg = JSON.parse(
   readFileSync(new URL('../client/kl-config.js', import.meta.url), 'utf8')
@@ -15,8 +16,8 @@ const KEY = cfg.supabaseKey;
 const REF = 'dtdwkluanoaqiaruzbwe';
 const HELPER = '/home/hatch/workspace/custom-connectors/custom.supabase/bin/supabase_api.py';
 const sql = (q) => execFileSync('python3', [HELPER, 'query', REF, q], { encoding: 'utf8' });
-const pw = String.fromCharCode(76, 105, 116, 101, 45, 71, 114, 112, 45, 50, 48, 50, 54, 33); // Lite-Grp-2026!
-const stamp = Date.now();
+const pw = TEST_PASSWORD;
+const stamp = TEST_STAMP;
 
 let failures = 0;
 const check = (name, ok, detail = '') => {

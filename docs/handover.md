@@ -212,7 +212,7 @@
 `dtdwkluanoaqiaruzbwe`）に対し、実 DB で検証した。SQL 実行は
 Management API の query エンドポイント（owner 権限）経由。
 
-### テストデータ（削除せず残置。識別マーカー付き）
+### テストデータ（当時は残置。2026-12-27セキュリティ修正バッチ4で全削除済み）
 
 - テストA：`lite-test-a@example.com` /
   id `39c3a315-c6ff-4ffa-8980-64e838a03dea` / 公開ID `GUV6JSL3`
@@ -222,7 +222,7 @@ Management API の query エンドポイント（owner 権限）経由。
   id `e62f2fdf-d542-4ae8-af69-19e3313376ec`
   （サインイン不具合の切り分け用に追加した3人目）
 - 全員 `raw_user_meta_data.test_marker = "test/lite"`、共通パスワード
-  `Lite-Test-2026-Pass!`（テスト専用）。auth.users へ SQL で直接
+  `<固定パスワードは2026-12-27に廃止・削除済み>`（テスト専用）。auth.users へ SQL で直接
   INSERT して作成（identities 行も併せて作成）
 - A の財布には検証用の擬似チャージ（paid +50、台帳 reason=purchase）
   が入っている。A⇔B はフレンド成立済み、DM・ギフト履歴あり
@@ -391,7 +391,7 @@ Management API の query エンドポイント（owner 権限）経由。
   id `370cdfff-a5ac-4751-be41-c3f5b6b51752` / 公開ID `R5PBPS6K`
   （人気度30）
 - 両名とも test_marker = "test/lite"、パスワードは
-  `Lite-E2E-2026-Pass!`（テスト専用）
+  `<固定パスワードは2026-12-27に廃止・削除済み>`（テスト専用）
 
 ## 対戦画面フェーズ（2026-11-24 夜）
 
@@ -972,7 +972,7 @@ Cloudflare Pages デプロイは自動完結できず、おぎの操作待ち。
 
 ## 2026-11-25 自己紹介の編集（0020）
 - ロビーの自己紹介をタップで編集モーダル（100文字・カウンタ付き）。未設定時は「自己紹介（タップで編集）」の案内表示。RPC kl_update_profile（BIO_TOO_LONG検証あり）を実DB適用済み、実DBテスト（保存・101文字拒否・復元）通過。verify-lobby 44/44。
-- 注意：テストユーザー lite-test-a/b は auth.users の行が不完全（created_at NULL等）でサインイン不可（"Database error querying schema"）。2026-11-24の手動投入由来の既存欠陥で、実ユーザー・アプリには無関係。実DB検証は都度作成するテストユーザーで行うこと。
+- 注意：テストユーザー lite-test-a/b は2026-12-27セキュリティ修正バッチ4で削除済み。実DB検証は scripts/test-accounts.mjs 経由（実行ごとランダムパスワード・終了時自動削除）で行うこと。
 
 ## 2026-11-25 実機チェック反映バッチ（おぎ・ロビー/アイコン周り）
 - 本番URLは https://kotoba-jinrou-lite.pages.dev（GitHub master へ同期すると自動デプロイ）
