@@ -1243,8 +1243,10 @@
       hasPushPrefs() { return ok(true); },
       savePushPrefs() { return ok(true); },
       savePushSubscription() { return ok(true); },
-      deleteMyAccount() { return ok(true); },
-      removePushSubscription() { return ok(true); },
+      // G24: デモでアカウント削除・購読解除を「成功したふり」しない。
+      // 実セッションがある場合は facade が実バックエンドへ回す。
+      deleteMyAccount() { return Promise.reject(fail('NOT_SUPPORTED', 'デモモードではアカウントを削除できません')); },
+      removePushSubscription() { return Promise.reject(fail('NOT_SUPPORTED', 'デモモードでは通知設定を変更できません')); },
       touchSeen() { return ok(true); },
       clearSeen() { return ok(true); },
       listMessages(userId) {
@@ -1386,9 +1388,10 @@
         me.birthdate = v;
         return ok({ birthdate: v });
       },
-      // 認証系はデモでは使わない（画面側は Sim 時は従来導線に分岐する）
+      // 認証系はデモでは使わない（画面側は Sim 時は従来導線に分岐する）。
+      // signOut は facade 側でデモ同一性のリセットとして扱う。
       signOut() { return ok(true); },
-      refreshSession() { return Promise.resolve(true); },
+      refreshSession() { return Promise.resolve(false); },
       signInWithGoogle() {
         return Promise.reject(fail('NOT_SUPPORTED', 'デモモードでは Google ログインは使えません'));
       },
@@ -1762,7 +1765,13 @@
       if (!cfg.supabaseUrl || !cfg.supabaseKey || !window.supabase?.createClient) {
         throw fail('NOT_CONFIGURED', 'Supabase が未設定です');
       }
-      if (!client) client = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey);
+      // PKCE: implicit フロー（URL ハッシュにセッションが載る形）をやめ、
+      // ハッシュ注入によるセッション固定／ログインCSRFを防ぐ
+      if (!client) {
+        client = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey, {
+          auth: { flowType: 'pkce', detectSessionInUrl: true },
+        });
+      }
       return client;
     }
     const rpc = async (fn, args) => {
@@ -1777,17 +1786,8 @@
     // ここは多重防御として残す（送信者本人には本文が見える）
     const maskHidden = (m) => (m.hidden_at && m.sender_id && m.sender_id !== meId)
       ? '（運営により非表示）' : m.body;
-    // トーク削除（0053）：自分が消した会話は cleared_at 以前を表示しない。
-    // 相手の画面には影響しない。key は相手ID／'system'／グループID
-    const myClears = async () => {
-      const { data } = await getClient()
-        .from('kl_conversation_clears').select('conv_key, cleared_at');
-      return new Map((data ?? []).map((r) => [r.conv_key, Date.parse(r.cleared_at)]));
-    };
-    const afterClear = (clears, key, atMs) => {
-      const cut = clears.get(key);
-      return cut === undefined || atMs >= cut;
-    };
+    // トーク削除（0053）の cleared_at 境界は、会話一覧・履歴 RPC
+    // （0084）でサーバー側適用される
     const profileRow = (p, extra = {}) => ({
       id: p.id, publicId: p.public_id, name: p.display_name, icon: p.icon_emoji,
       iconKey: p.icon_key ?? null,
@@ -1978,21 +1978,10 @@
         return profilesByIds(data.map((b) => b.blocked_id));
       },
       async listMessages(userId) {
-        let query = getClient().from('kl_dm_messages_v')
-          .select('id, sender_id, recipient_id, kind, body, invite_payload, gift_payload, read_at, created_at, hidden_at');
-        if (userId === 'system') {
-          // システムDMは sender_id が NULL のため通常の相手条件では拾えない
-          // （ようこそDM kind='welcome' も同じシステム会話に含める）
-          query = query.eq('recipient_id', meId).in('kind', ['system', 'welcome']);
-        } else {
-          query = query.or(`and(sender_id.eq.${meId},recipient_id.eq.${userId}),and(sender_id.eq.${userId},recipient_id.eq.${meId})`);
-        }
-        const { data, error } = await query.order('created_at', { ascending: true });
-        if (error) throw fail('DM_ERROR', error.message);
-        const clears = await myClears();
-        return data
-          .filter((m) => afterClear(clears, userId, Date.parse(m.created_at)))
-          .map((m) => ({
+        // G36: 全履歴を落とさず、サーバー側で直近200件だけ取る
+        // （kl_dm_history。非表示マスク・クリア境界はサーバー側で適用済み）
+        const data = await rpc('kl_dm_history', { p_other: String(userId), p_limit: 200 });
+        return (data ?? []).map((m) => ({
           id: m.id,
           from: (m.kind === 'system' || m.kind === 'welcome') ? 'system' : m.sender_id,
           to: m.recipient_id, kind: m.kind, body: maskHidden(m), at: Date.parse(m.created_at),
@@ -2003,64 +1992,49 @@
         }));
       },
       async listConversations() {
-        const { data, error } = await getClient()
-          .from('kl_dm_messages_v')
-          .select('id, sender_id, recipient_id, kind, body, invite_payload, gift_payload, read_at, created_at, hidden_at')
-          .or(`sender_id.eq.${meId},recipient_id.eq.${meId}`)
-          .order('created_at', { ascending: false });
-        if (error) throw fail('DM_ERROR', error.message);
-        const clears = await myClears();
-        const byPartner = new Map();
-        for (const m of data) {
-          const partner = (m.kind === 'system' || m.kind === 'welcome') ? 'system'
-            : m.sender_id === meId ? m.recipient_id : m.sender_id;
-          if (!afterClear(clears, partner, Date.parse(m.created_at))) continue;
-          const cur = byPartner.get(partner) ?? { partnerId: partner, last: null, unread: 0 };
-          if (!cur.last) {
-            cur.last = {
-              id: m.id, from: (m.kind === 'system' || m.kind === 'welcome') ? 'system' : m.sender_id,
-              to: m.recipient_id, kind: m.kind, at: Date.parse(m.created_at),
-              body: maskHidden(m), gift: m.gift_payload, invite: m.invite_payload,
-            };
-          }
-          if (m.recipient_id === meId && m.read_at === null) cur.unread += 1;
-          byPartner.set(partner, cur);
-        }
-        const realIds = [...byPartner.keys()].filter((id) => id !== 'system');
+        // G36: 会話一覧はサーバー側集計（直近100会話）で取る。
+        // 全DMを落としてクライアントで畳む旧方式は履歴が増えるほど重くなる
+        const rows = await rpc('kl_list_dm_conversations', { p_limit: 100 });
+        const realIds = (rows ?? []).map((r) => r.partnerId).filter((id) => id !== 'system');
         const partners = await profilesByIds(realIds);
         const byId = new Map(partners.map((p) => [p.id, p]));
-        if (byPartner.has('system')) {
-          byId.set('system', {
-            id: 'system', publicId: 'system', name: 'システム', icon: '📢', iconKey: null,
-            iconBg: '#eef4ff', bio: '', popularity: 0, online: false, roomTitle: null,
-          });
-        }
-        const dmConvs = [...byPartner.values()].map((c) => ({ ...c, partner: byId.get(c.partnerId) }));
+        byId.set('system', {
+          id: 'system', publicId: 'system', name: 'システム', icon: '📢', iconKey: null,
+          iconBg: '#eef4ff', bio: '', popularity: 0, online: false, roomTitle: null,
+        });
+        const dmConvs = (rows ?? []).map((r) => ({
+          partnerId: r.partnerId,
+          last: r.last ? {
+            id: r.last.id,
+            from: r.last.from,
+            to: r.last.to, kind: r.last.kind, at: r.last.at,
+            body: r.last.body, gift: r.last.gift, invite: r.last.invite,
+          } : null,
+          unread: r.unread ?? 0,
+          partner: byId.get(r.partnerId),
+        }));
         // グループ会話も合流させる（Sim と同じく最新順に混ぜる）
         const groupConvs = await this.listGroupConversations();
         return [...dmConvs, ...groupConvs]
           .sort((a, b) => (b.last?.at ?? 0) - (a.last?.at ?? 0));
       },
-      // 自分が入っているグループを会話の形に組み立てる（listConversations 用）
+      // 自分が入っているグループを会話の形に組み立てる（listConversations 用）。
+      // G36: 最終メッセージ・未読はサーバー側集計（kl_list_group_conversations、
+      // 直近100グループ）で取り、全メッセージを落とさない。
+      // メンバー一覧は返ってきたグループ分だけ取得する（各グループ最大50人）。
       async listGroupConversations() {
         const sb = getClient();
-        const { data: myRows, error: e1 } = await sb
-          .from('kl_group_members_v').select('group_id, last_read_at, joined_at')
-          .eq('user_id', meId);
-        if (e1) throw fail('GROUP_ERROR', e1.message);
-        if (!myRows?.length) return [];
-        const groupIds = myRows.map((r) => r.group_id);
-        const mine = new Map(myRows.map((r) => [r.group_id, r]));
-        const [gRes, mRes, msgRes] = await Promise.all([
+        const rows = await rpc('kl_list_group_conversations', { p_limit: 100 });
+        if (!rows?.length) return [];
+        const groupIds = rows.map((r) => r.groupId);
+        const [gRes, mRes] = await Promise.all([
           sb.from('kl_groups').select('id, name, created_by, created_at').in('id', groupIds),
           sb.from('kl_group_members_v').select('group_id, user_id, joined_at')
             .in('group_id', groupIds).order('joined_at'),
-          sb.from('kl_group_messages_v')
-            .select('id, group_id, sender_id, kind, body, hidden_at, created_at')
-            .in('group_id', groupIds).order('created_at', { ascending: false }),
         ]);
-        const err = gRes.error ?? mRes.error ?? msgRes.error;
+        const err = gRes.error ?? mRes.error;
         if (err) throw fail('GROUP_ERROR', err.message);
+        const nameById = new Map(gRes.data.map((g) => [g.id, g.name]));
         const memberIdsByGroup = new Map();
         for (const r of mRes.data) {
           if (!memberIdsByGroup.has(r.group_id)) memberIdsByGroup.set(r.group_id, []);
@@ -2068,34 +2042,20 @@
         }
         const profs = await profilesByIds([...new Set(mRes.data.map((r) => r.user_id))]);
         const profById = new Map(profs.map((p) => [p.id, p]));
-        const clears = await myClears();
-        const lastByGroup = new Map();
-        const unreadByGroup = new Map();
-        for (const m of msgRes.data) { // created_at の新しい順
-          if (!afterClear(clears, m.group_id, Date.parse(m.created_at))) continue;
-          if (!lastByGroup.has(m.group_id)) {
-            lastByGroup.set(m.group_id, {
-              id: m.id, from: m.kind === 'system' ? 'system' : m.sender_id,
-              kind: m.kind, body: maskHidden(m), at: Date.parse(m.created_at),
-            });
-          }
-          const my = mine.get(m.group_id);
-          const since = my.last_read_at ?? my.joined_at;
-          if (m.sender_id && m.sender_id !== meId && m.created_at > since) {
-            unreadByGroup.set(m.group_id, (unreadByGroup.get(m.group_id) ?? 0) + 1);
-          }
-        }
-        return gRes.data.map((g) => {
-          const memberIds = memberIdsByGroup.get(g.id) ?? [];
+        return rows.map((r) => {
+          const memberIds = memberIdsByGroup.get(r.groupId) ?? [];
           return {
-            partnerId: g.id,
+            partnerId: r.groupId,
             partner: {
-              id: g.id, name: g.name, isGroup: true, memberIds,
+              id: r.groupId, name: nameById.get(r.groupId) ?? '', isGroup: true, memberIds,
               members: memberIds.map((id) => profById.get(id)).filter(Boolean),
             },
-            last: lastByGroup.get(g.id) ?? null,
+            last: r.last ? {
+              id: r.last.id, from: r.last.from,
+              kind: r.last.kind, body: r.last.body, at: r.last.at,
+            } : null,
             isGroup: true,
-            unread: unreadByGroup.get(g.id) ?? 0,
+            unread: r.unread ?? 0,
           };
         });
       },
@@ -2263,15 +2223,9 @@
         return this.groupView(view);
       },
       async listGroupMessages(groupId) {
-        const { data, error } = await getClient()
-          .from('kl_group_messages_v')
-          .select('id, group_id, sender_id, kind, body, hidden_at, created_at')
-          .eq('group_id', groupId).order('created_at', { ascending: true });
-        if (error) throw fail('GROUP_ERROR', error.message);
-        const clears = await myClears();
-        return data
-          .filter((m) => afterClear(clears, groupId, Date.parse(m.created_at)))
-          .map((m) => ({
+        // G36: 全履歴を落とさず直近200件だけ取る（kl_group_history）
+        const data = await rpc('kl_group_history', { p_group: groupId, p_limit: 200 });
+        return (data ?? []).map((m) => ({
           id: m.id, groupId: m.group_id,
           from: m.kind === 'system' ? 'system' : m.sender_id,
           kind: m.kind, body: maskHidden(m), read: true,
@@ -2460,15 +2414,16 @@
             for (const m of detail.members) m.inResult = ids.has(m.id);
           }
         } catch { /* 付けられなければ通常表示 */ }
-        // 待機室チャット（直近100件。RLS でメンバーだけが読める）
+        // 待機室チャット（直近100件。RLS でメンバーだけが読める）。
+        // 新しい順に取ってから並べ直す（古い順 limit は最古100件になる）
         try {
           const { data: roomMsgRows } = await sb
             .from('ww_room_messages_v')
             .select('id, sender_id, kind, body, created_at, hidden_at')
             .eq('room_id', roomId)
-            .order('created_at', { ascending: true })
+            .order('created_at', { ascending: false })
             .limit(100);
-          detail.roomMessages = (roomMsgRows ?? []).map((m) => ({
+          detail.roomMessages = (roomMsgRows ?? []).reverse().map((m) => ({
             id: m.id, from: m.sender_id, kind: m.kind, body: maskHidden(m),
             atMs: Date.parse(m.created_at),
           }));
@@ -2476,16 +2431,17 @@
         // 対戦中の発言も同じルームログに混ぜる（ルームがある限り残す）
         try {
           const { data: gameRows } = await sb
-            .from('ww_games').select('id').eq('room_id', roomId);
+            .from('ww_games').select('id').eq('room_id', roomId)
+            .order('created_at', { ascending: false }).limit(20);
           const gids = (gameRows ?? []).map((g) => g.id);
           if (gids.length) {
             const { data: gMsgRows } = await sb
               .from('ww_messages_v')
               .select('id, sender_id, kind, body, created_at, hidden_at')
               .in('game_id', gids)
-              .order('created_at')
+              .order('created_at', { ascending: false })
               .limit(200);
-            const gMsgs = (gMsgRows ?? []).map((m) => ({
+            const gMsgs = (gMsgRows ?? []).reverse().map((m) => ({
               id: m.id, from: m.kind === 'system' ? null : m.sender_id,
               kind: m.kind ?? 'chat', body: maskHidden(m),
               atMs: Date.parse(m.created_at), game: true,
@@ -2548,19 +2504,24 @@
           }),
           no: i + 1,
         }));
-        const { data: msgRows } = await sb
+        // G36: ゲーム発言は直近500件まで（1ゲームの発言数は上限があるが、
+        // 無制限取得にはしない）。新しい順に取って並べ直す
+        const { data: msgRowsDesc } = await sb
           .from('ww_messages_v')
           .select('id, game_id, sender_id, body, created_at, kind, hidden_at')
-          .eq('game_id', gameId).order('created_at');
+          .eq('game_id', gameId)
+          .order('created_at', { ascending: false })
+          .limit(500);
+        const msgRows = (msgRowsDesc ?? []).reverse();
         // ルームの会話履歴（このゲーム開始前分）も同じログの先頭に残す
-        const { data: roomMsgRows } = await sb
+        const { data: roomMsgRowsDesc } = await sb
           .from('ww_room_messages_v')
           .select('id, sender_id, kind, body, created_at, hidden_at')
           .eq('room_id', gameRow.room_id)
           .lt('created_at', gameRow.created_at)
-          .order('created_at')
+          .order('created_at', { ascending: false })
           .limit(100);
-        const roomHistory = (roomMsgRows ?? [])
+        const roomHistory = (roomMsgRowsDesc ?? []).reverse()
           .filter((m) => m.sender_id)
           .map((m) => ({
             id: m.id, from: m.sender_id, kind: 'chat', body: maskHidden(m),
@@ -2634,9 +2595,23 @@
   // =====================================================================
   // 公開インターフェース（モード選択＋フォールバック）
   // =====================================================================
-  const sim = createSimBackend();
+  let sim = createSimBackend();
   let active = sim;
   let booted = false;
+  // 本番設定があるのにセッション判定・初期化に失敗した状態。
+  // デモを本物らしく見せないため、画面側は再読み込み導線を出す（G24）
+  let bootstrapError = false;
+  // デモ同一性のリセット：同意・スターター・アイコンの保存と
+  // Sim のメモリ内状態（DM・ブロック・コイン等）を捨てる
+  function clearDemoIdentity() {
+    try {
+      localStorage.removeItem('kl_rules_agreed');
+      localStorage.removeItem('kl_starter_days');
+      localStorage.removeItem('kl_icon_key');
+    } catch { /* 保存が使えない環境ではメモリ側だけ捨てる */ }
+    sim = createSimBackend();
+    if (active !== authBackend) active = sim;
+  }
   // 認証状態：'sim'（設定なし／判定不能＝デモ動作）／'signed-in'（実セッション
   // あり）／'signed-out'（設定あり＋セッション無しが確定）。ログイン画面の
   // ボタンの実 OAuth 分岐は 'signed-out' のときだけ効かせる（検証環境の
@@ -2648,6 +2623,7 @@
   window.KL_DATA = {
     get mode() { return active.mode; },
     get authState() { return authState; },
+    get bootstrapError() { return bootstrapError; },
     async bootstrap() {
       if (booted) return active.bootstrap();
       booted = true;
@@ -2656,17 +2632,21 @@
       if (cfg.supabaseUrl && cfg.supabaseKey) {
         const sb = createSupabaseBackend();
         authBackend = sb;
-        const probe = await sb.probeSession().catch(() => 'unknown');
+        // クライアントライブラリ自体が無い（検証環境の jsdom 等）場合は
+        // 接続失敗ではなく未設定としてデモ動作に倒す。実接続の失敗は
+        // 'unknown' としてエラー表示する（G24）
+        const probe = await sb.probeSession().catch((e) => (
+          e?.code === 'NOT_CONFIGURED' ? 'unconfigured' : 'unknown'
+        ));
+        if (probe === 'unconfigured') authBackend = null;
         if (probe === 'signed-in') {
           try {
             const result = await sb.bootstrap();
             active = sb;
             authState = 'signed-in';
-            // ルーム一覧は実データ（ww_list_rooms）。失敗時はデモ一覧に落とす
-            result.rooms = await sb.listRooms().catch(async () => {
-              const simBoot = await sim.bootstrap();
-              return simBoot.rooms;
-            });
+            // ルーム一覧は実データ（ww_list_rooms）。失敗してもデモの
+            // 部屋を本物らしく並べない（空で出し、定期更新で回復させる）
+            result.rooms = await sb.listRooms().catch(() => []);
             return result;
           } catch (e) {
             active = sim; // セッションはあったが初期化に失敗 → デモで動かす
@@ -2681,8 +2661,17 @@
               try { await sb.signOut(); } catch {}
               authState = 'signed-out';
               signedOut = true;
+            } else {
+              // セッションは生きているのに初期化できない＝接続異常。
+              // デモを本物らしく出さず、エラーとして画面へ伝える（G24）
+              bootstrapError = true;
+              authState = 'error';
             }
           }
+        } else if (probe === 'unknown') {
+          // 本番設定があるのにセッション判定ができない＝接続異常（G24）
+          bootstrapError = true;
+          authState = 'error';
         } else if (probe === 'signed-out') {
           // 未ログインが確定：データはデモに落とすが、画面側はログイン
           // 画面を出し、ボタンは実 OAuth に分岐する（authState で判定）
@@ -2698,8 +2687,22 @@
     signInWithGoogle: () => (authBackend
       ? authBackend.signInWithGoogle()
       : Promise.reject(fail('NOT_SUPPORTED', 'Google ログインは使えません'))),
-    signOut: () => active.signOut(),
-    refreshSession: () => active.refreshSession(),
+    // G24: 認証・実アカウント系は、表示がデモ（初期化失敗等）でも
+    // 実セッションがある限り実バックエンドへ回す。デモ側の成功ふりで
+    // 実セッションや購読が残る事故を防ぐ
+    signOut: async () => {
+      try {
+        if (authBackend) await authBackend.signOut();
+        else await active.signOut();
+      } finally {
+        clearDemoIdentity();
+        bootstrapError = false;
+        authState = authBackend ? 'signed-out' : 'sim';
+      }
+    },
+    refreshSession: () => (authBackend
+      ? authBackend.refreshSession()
+      : active.refreshSession()),
     setBirthdate: (iso) => active.setBirthdate(iso),
     getMe: () => active.getMe(),
     claimLoginBonus: () => active.claimLoginBonus(),
@@ -2729,10 +2732,21 @@
     hasPushPrefs: () => active.hasPushPrefs(),
     savePushPrefs: (p) => active.savePushPrefs(p),
     savePushSubscription: (s) => active.savePushSubscription(s),
-    deleteMyAccount: () => active.deleteMyAccount(),
-    removePushSubscription: (e) => active.removePushSubscription(e),
+    deleteMyAccount: async () => {
+      if (!authBackend) return active.deleteMyAccount(); // デモは拒否する
+      const result = await authBackend.deleteMyAccount();
+      clearDemoIdentity();
+      bootstrapError = false;
+      authState = 'signed-out';
+      return result;
+    },
+    removePushSubscription: (e) => (authBackend
+      ? authBackend.removePushSubscription(e)
+      : active.removePushSubscription(e)),
     touchSeen: () => active.touchSeen(),
-    clearSeen: () => active.clearSeen(),
+    clearSeen: () => (authBackend
+      ? authBackend.clearSeen()
+      : active.clearSeen()),
     createGroup: (name, ids) => active.createGroup(name, ids),
     listGroupMessages: (gid) => active.listGroupMessages(gid),
     sendGroupMessage: (gid, body) => active.sendGroupMessage(gid, body),

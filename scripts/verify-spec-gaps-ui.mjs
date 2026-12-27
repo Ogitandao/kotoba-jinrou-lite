@@ -494,12 +494,14 @@ await sleep(30);
 }
 
 // ============ §14-9 ログアウト（Sim） ============
+// G24以降、Simログアウトはデモ同一性をリセットして再読み込みする
+// （jsdomではreloadが遷移しないため、同意リセットで確認する）
 $('btn-settings').click();
 await sleep(50);
 $('btn-logout').click();
 await sleep(120);
-check('§14-9 ログアウトするとログイン画面に戻る（Sim）',
-  visible($('login-screen')));
+check('§14-9 ログアウトでデモ同一性がリセットされる（Sim）',
+  (await KL.getRulesAgreed()) === false);
 
 const failures = results.filter((r) => !r.ok).length;
 console.log(`\n=== ${failures === 0 ? 'ALL PASS' : failures + ' FAILURES'} (${results.length} checks) ===`);

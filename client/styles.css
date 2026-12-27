@@ -81,6 +81,20 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
 .topbar-title { font-size: 20px; font-weight: 800; color: #14549e; letter-spacing: 0.04em; display: flex; align-items: center; }
 .topbar-logo { height: 34px; width: auto; display: block; }
 
+/* デモ表示・接続失敗の明示バナー（G24）。トップバーの直下に常時出す */
+.demo-banner {
+  flex: 0 0 auto;
+  padding: 6px 16px;
+  background: #fff3cd;
+  color: #7a5b00;
+  border-bottom: 1px solid #f0df9e;
+  font-size: 12px;
+  font-weight: 800;
+  text-align: center;
+  z-index: 5;
+}
+.demo-banner.hidden { display: none; }
+
 /* ログイン画面（2026-11-26）：ロビーと同じグラデーションの上に
    ロゴ＋SNSログインボタン。モーダル（z 60）より下、画面（z 40）より上 */
 .login-screen {

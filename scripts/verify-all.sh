@@ -24,6 +24,7 @@ SUITES=(
   verify-spec-gaps-db verify-stall-kick-db verify-dissolve-db
   verify-logout-db verify-account-delete-db verify-audit-log-db
   verify-security-batch3-db verify-security-batch5-db verify-security-batch6-db
+  verify-security-batch7-db
 )
 
 WITH_PUSH=0

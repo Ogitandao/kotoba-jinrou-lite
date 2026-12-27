@@ -35,6 +35,17 @@ function json(obj: unknown, status = 200) {
   });
 }
 
+// 秘密の照合は定数時間で行う（試行回数の制限は Edge 側に無いため、
+// 長さ・内容の推測材料を返さない）
+function secretMatches(presented: string, expected: string): boolean {
+  if (!presented || !expected || presented.length !== expected.length) return false;
+  let diff = 0;
+  for (let i = 0; i < presented.length; i++) {
+    diff |= presented.charCodeAt(i) ^ expected.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
 Deno.serve(async (req) => {
   const supabase = createClient(
     Deno.env.get("SUPABASE_URL")!,
@@ -49,8 +60,34 @@ Deno.serve(async (req) => {
   const conf: Record<string, string> = Object.fromEntries(
     (cfgRows ?? []).map((r) => [r.key, r.value]),
   );
-  if (!conf.push_secret || req.headers.get("x-cron-secret") !== conf.push_secret) {
+  const presentedSecret = req.headers.get("x-cron-secret") ?? "";
+  if (!secretMatches(presentedSecret, conf.push_secret ?? "")) {
     return new Response("forbidden", { status: 403 });
+  }
+  // G20: 長時間バッチ（announce/comeback）の途中で秘密が失効・
+  // ローテーションされたら、残りを送らずに止まる。入口の照合だけでは
+  // 「失効直前に始まった一斉送信」が最後まで走ってしまうため、
+  // 10ユーザーごと／15秒ごとに kl_config を読み直して再確認する。
+  // 読み直しに失敗した場合も送らない側へ倒す（fail-closed）。
+  let sinceSecretCheck = 0;
+  let lastSecretCheckAt = Date.now();
+  async function secretStillValid(): Promise<boolean> {
+    const { data, error } = await supabase
+      .from("kl_config")
+      .select("value")
+      .eq("key", "push_secret")
+      .maybeSingle();
+    if (error || !data?.value) return false;
+    return secretMatches(presentedSecret, data.value);
+  }
+  async function recheckSecret(force = false): Promise<boolean> {
+    sinceSecretCheck++;
+    if (!force && sinceSecretCheck < 10 && Date.now() - lastSecretCheckAt < 15000) {
+      return true;
+    }
+    sinceSecretCheck = 0;
+    lastSecretCheckAt = Date.now();
+    return secretStillValid();
   }
   if (!conf.vapid_public || !conf.vapid_private) {
     return json({ error: "vapid not configured" }, 500);
@@ -125,6 +162,9 @@ Deno.serve(async (req) => {
       payload = { title: APP_NAME, body: "メッセージが届きました", tag: `dm-${msg.sender_id}`, url: `/#dm/${msg.sender_id}` };
       category = "dm";
     }
+    if (!(await recheckSecret(true))) {
+      return json({ sent: 0, aborted: true, reason: "secret_revoked" }, 403);
+    }
     const sent = await sendToUser(msg.recipient_id, payload, category);
     return json({ sent });
   }
@@ -138,6 +178,12 @@ Deno.serve(async (req) => {
     const userIds = [...new Set((owners ?? []).map((r) => r.user_id))];
     let sent = 0;
     for (const uid of userIds) {
+      if (!(await recheckSecret())) {
+        return json(
+          { sent, users: userIds.length, aborted: true, reason: "secret_revoked" },
+          403,
+        );
+      }
       sent += await sendToUser(
         uid,
         { title: APP_NAME, body: text, tag: "announce", url: "/" },
@@ -151,6 +197,12 @@ Deno.serve(async (req) => {
     const userIds = Array.isArray(body.userIds) ? body.userIds.map(String) : [];
     let sent = 0;
     for (const uid of userIds) {
+      if (!(await recheckSecret())) {
+        return json(
+          { sent, users: userIds.length, aborted: true, reason: "secret_revoked" },
+          403,
+        );
+      }
       // 呼び戻しは「運営からのお知らせ」と同じ扱い（2026-11-26 おぎ）：
       // プッシュ通知OFF／お知らせOFFの人には送らない
       sent += await sendToUser(

@@ -11,6 +11,16 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const BATCH = 20;
 
+// 秘密の照合は定数時間で行う
+function secretMatches(presented: string, expected: string): boolean {
+  if (!presented || !expected || presented.length !== expected.length) return false;
+  let diff = 0;
+  for (let i = 0; i < presented.length; i++) {
+    diff |= presented.charCodeAt(i) ^ expected.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
 Deno.serve(async (req) => {
   const supabase = createClient(
     Deno.env.get("SUPABASE_URL")!,
@@ -22,8 +32,21 @@ Deno.serve(async (req) => {
     .select("value")
     .eq("key", "moderation_cron_secret")
     .single();
-  if (cfgErr || !cfg || req.headers.get("x-cron-secret") !== cfg.value) {
+  const presentedSecret = req.headers.get("x-cron-secret") ?? "";
+  if (cfgErr || !cfg || !secretMatches(presentedSecret, cfg.value)) {
     return new Response("forbidden", { status: 403 });
+  }
+  // G20: バッチ途中で秘密が失効・ローテーションされたら、残りの
+  // ケースを確定せずに止まる。確定（kl__finalize_case）の直前に
+  // kl_config を読み直して再確認する。読み直し失敗も止まる側へ倒す。
+  async function secretStillValid(): Promise<boolean> {
+    const { data, error } = await supabase
+      .from("kl_config")
+      .select("value")
+      .eq("key", "moderation_cron_secret")
+      .maybeSingle();
+    if (error || !data?.value) return false;
+    return secretMatches(presentedSecret, data.value);
   }
 
   const apiKey = Deno.env.get("OPENAI_API_KEY");
@@ -67,6 +90,12 @@ Deno.serve(async (req) => {
       if (!r) {
         failed++;
         continue;
+      }
+      if (!(await secretStillValid())) {
+        return Response.json(
+          { processed, failed, batch: cases?.length ?? 0, aborted: true, reason: "secret_revoked" },
+          { status: 403 },
+        );
       }
       const { error } = await supabase.rpc("kl__finalize_case", {
         p_case_id: c.id,

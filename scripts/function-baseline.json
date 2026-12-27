@@ -10,6 +10,7 @@
   "insert into coin_ledger",
   "insert into room_members",
   "insert into rooms",
+  "perform kl__assert_not_heavy",
   "perform kl__assert_not_penalized",
   "perform kl__assert_rules_agreed",
   "perform kl__rate_limit",

@@ -199,8 +199,10 @@ async function main() {
     if (c1.length) finalize(c1[0].id, { harassment: 0.95 });
     check('メッセージ通報：初回で処分1件', penalties(A.id) === 1, `penalties=${penalties(A.id)}`);
 
+    // G35以降、非当事者の再通報は入口で拒否される（ケースもtrustも生まない）
     const rep2 = await rpc(R2, 'kl_report', { p_target_kind: 'dm_message', p_target_ref: m, p_target_user: A.id, p_reason: '暴言', p_detail: null });
-    if (rep2.error) throw new Error(`再通報失敗: ${rep2.code}`);
+    check('判定済みメッセージ再通報：非当事者はREPORT_NOT_VISIBLE',
+      rep2.code === 'REPORT_NOT_VISIBLE', rep2.code ?? '通ってしまった');
     sweep();
     const c2 = sql(`select id from public.moderation_cases where target_ref = '${m}'`);
     c2.forEach((c) => caseIds.push(c.id));

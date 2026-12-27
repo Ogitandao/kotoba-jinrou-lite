@@ -3748,22 +3748,48 @@
     try { return new URLSearchParams(location.search).has('fresh'); } catch { return false; }
   })();
   let loginBusy = false;
+  // G24: デモ表示中は常時バナーで明示する。本番設定があるのに接続に
+  // 失敗した状態（bootstrapError）は、デモを本物らしく見せず
+  // 再読み込みを促す文面に変える
+  function updateDemoBanner() {
+    const banner = $('demo-banner');
+    if (!banner) return;
+    if (DATA.bootstrapError) {
+      banner.textContent = 'サーバーに接続できませんでした。再読み込みしてください';
+      banner.classList.remove('hidden');
+    } else if (DATA.mode === 'sim') {
+      banner.textContent = 'デモ表示中（サンプルデータです。記録は保存されません）';
+      banner.classList.remove('hidden');
+    } else {
+      banner.classList.add('hidden');
+    }
+  }
+  function loginButtonLabels() {
+    if (DATA.authState === 'signed-out') return ['Googleでログイン', 'Appleでログイン'];
+    if (DATA.bootstrapError) return ['再読み込みする', '再読み込みする'];
+    return ['デモではじめる', 'デモではじめる'];
+  }
   function showLoginScreen() {
     loginBusy = false;
     $('btn-login-google').disabled = false;
     $('btn-login-apple').disabled = false;
-    $('btn-login-google').querySelector('span').textContent = 'Googleでログイン';
-    $('btn-login-apple').querySelector('span').textContent = 'Appleでログイン';
+    const [googleLabel, appleLabel] = loginButtonLabels();
+    $('btn-login-google').querySelector('span').textContent = googleLabel;
+    $('btn-login-apple').querySelector('span').textContent = appleLabel;
     $('login-screen').classList.remove('hidden', 'login-bye');
+    updateDemoBanner();
   }
   function resetLoginButtons() {
     loginBusy = false;
     $('btn-login-google').disabled = false;
     $('btn-login-apple').disabled = false;
-    $('btn-login-google').querySelector('span').textContent = 'Googleでログイン';
-    $('btn-login-apple').querySelector('span').textContent = 'Appleでログイン';
+    const [googleLabel, appleLabel] = loginButtonLabels();
+    $('btn-login-google').querySelector('span').textContent = googleLabel;
+    $('btn-login-apple').querySelector('span').textContent = appleLabel;
   }
   async function doLogin(btn, provider) {
+    // 接続失敗状態：デモへ入らせず再読み込みで回復を試みる（G24）
+    if (DATA.bootstrapError) { location.reload(); return; }
     // 実認証モード：Google は本物の OAuth へ。Apple は提供開始まで準備中
     if (DATA.authState === 'signed-out') {
       if (provider === 'apple') { toast('Appleでログインは準備中です'); return; }
@@ -3892,6 +3918,7 @@
     $('btn-login-apple').addEventListener('click', (e) => doLogin(e.currentTarget, 'apple'));
     $('btn-terms').addEventListener('click', () => window.open('terms.html', '_blank', 'noopener'));
     $('btn-privacy').addEventListener('click', () => window.open('privacy.html', '_blank', 'noopener'));
+    updateDemoBanner();
     if (DATA.mode === 'sim') showLoginScreen();
 
     renderProfile();
@@ -4024,7 +4051,7 @@
       // アカウント削除は実アカウントがある実 DB モードでのみ出す（Sim には実アカウントが無いため）
       $('row-delete-account').classList.toggle('hidden', DATA.mode !== 'supabase');
       // ビルド表示：端末がどの版を動かしているかを目で確認するため
-      $('build-stamp').textContent = 'build 2026-12-27 22:52 / secbatch6';
+      $('build-stamp').textContent = 'build 2026-12-27 23:50 / secbatch7';
       loadPushSettings();
       openModal('modal-settings');
     });
@@ -4198,24 +4225,28 @@
         try {
           localStorage.removeItem('kl_starter_days');
           localStorage.removeItem('kl_rules_agreed');
+          localStorage.removeItem('kl_icon_key');
         } catch { /* 保存できない環境では記録自体が残っていない */ }
         location.reload();
       });
     });
     $('btn-logout').addEventListener('click', async () => {
-      if (DATA.mode === 'supabase') {
-        // 実セッションを破棄して再読み込みし、未ログイン状態で起動し直す。
-        // 先に購読解除とオフライン化を済ませる（セッションが切れた後は
-        // どちらの API も呼べないため、この順番が必須）
+      // 実セッションがある場合（接続失敗でデモ表示に落ちている場合も
+      // 含む）は、実セッションを破棄して再読み込みする。先に購読解除と
+      // オフライン化を済ませる（セッションが切れた後はどちらの API も
+      // 呼べないため、この順番が必須）
+      if (DATA.mode === 'supabase' || DATA.bootstrapError) {
         closeModal();
         await teardownPushAndPresence();
         try { await DATA.signOut(); } catch { /* 失敗しても再読み込みで状態を正す */ }
         location.reload();
         return;
       }
-      // デモ（Sim）時はログイン画面に戻る
+      // デモ（Sim）：同一性（同意・スターター・アイコン・メモリ内状態）を
+      // リセットして読み直す。同じデモ状態の上にログイン画面を被せない
       closeModal();
-      showLoginScreen();
+      try { await DATA.signOut(); } catch { /* リセットは signOut 内で実施済み */ }
+      location.reload();
     });
     // アカウント削除：専用確認は重要な操作用の第2レイヤー（汎用確認と同じ置き場所）で開く。
     // 第2レイヤーには背景タップで閉じる仕組みが無く、✕も付けないため、

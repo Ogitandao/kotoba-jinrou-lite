@@ -147,18 +147,28 @@ const systemDmsTo = (userId, like) => sql(
   const R1 = await signup('r3x');
   const R2 = await signup('r3y');
   const R3 = await signup('r3z');
-  await befriend(A, R1);
-  const m = await sendDm(A, R1, '仮非表示の検証メッセージ');
+  // G35以降、メッセージ通報は当事者・メンバーだけができる。
+  // 重み3.0はグループメンバー3人（信頼2.0ずつ、同一グループ半減で3.0）で作る
+  for (const r of [R1, R2, R3]) await befriend(A, r);
+  const grp = await rpc(A, 'kl_create_group', {
+    p_name: '仮非表示検証', p_member_ids: [R1.id, R2.id, R3.id],
+  });
+  if (grp.error) throw new Error(`§9-3 グループ作成失敗: ${grp.code}`);
+  const gm = await rpc(A, 'kl_send_group_message', {
+    p_group: grp.data.id, p_body: '仮非表示の検証メッセージ',
+  });
+  if (gm.error) throw new Error(`§9-3 グループ送信失敗: ${gm.code}`);
+  const m = gm.data.id;
   for (const r of [R1, R2, R3]) {
-    setTrust(r.id, 1.0);
-    const rep = await rpc(r, 'kl_report', { p_target_kind: 'dm_message', p_target_ref: m, p_target_user: A.id, p_reason: '暴言・ハラスメント', p_detail: null });
+    setTrust(r.id, 2.0);
+    const rep = await rpc(r, 'kl_report', { p_target_kind: 'group_message', p_target_ref: m, p_target_user: A.id, p_reason: '暴言・ハラスメント', p_detail: null });
     if (rep.error) throw new Error(`§9-3 通報失敗: ${rep.code}`);
   }
   sweep();
   const kase = sql1(`select report_weight from public.moderation_cases where target_ref = '${m}'`);
-  check('§9-3 通報3人×信頼1.0でケースの重みは3.0', Number(kase.report_weight) === 3.0,
+  check('§9-3 メンバー3人×信頼2.0（半減後）でケースの重みは3.0', Number(kase.report_weight) === 3.0,
     JSON.stringify(kase));
-  const msg = sql1(`select hidden_at from public.dm_messages where id = '${m}'`);
+  const msg = sql1(`select hidden_at from public.kl_group_messages where id = '${m}'`);
   check('§9-3 重み3.0でメッセージは仮非表示になる', !!msg.hidden_at);
   const notice = systemDmsTo(A.id, '見えない状態');
   check('§9-3 投稿者へ仮非表示のシステムDMが届く', notice.length >= 1);

@@ -25,7 +25,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@700;800&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="./styles.css?v=acctdel1" />
+<link rel="stylesheet" href="./styles.css?v=secbatch7" />
 <!-- 配信時設定（Cloudflare Pages のビルドで環境変数から生成される。
      ローカルでは存在せず 404 になるが無害：config.js 側の既定値に落ちる） -->
 <script src="./kl-config.js"></script>
@@ -50,6 +50,10 @@
     <span class="topbar-title"><img src="img/logo.webp" alt="ことば人狼" class="topbar-logo" /></span>
     <button id="btn-settings" class="gear-btn" type="button" aria-label="設定"><svg class="gear-img" viewBox="0 0 24 24" aria-hidden="true"><defs><mask id="gear-hole"><g fill="#fff"><circle cx="12" cy="12" r="6.8"/><rect x="10.7" y="1.8" width="2.6" height="4.6" rx="1.1"/><rect x="10.7" y="1.8" width="2.6" height="4.6" rx="1.1" transform="rotate(45 12 12)"/><rect x="10.7" y="1.8" width="2.6" height="4.6" rx="1.1" transform="rotate(90 12 12)"/><rect x="10.7" y="1.8" width="2.6" height="4.6" rx="1.1" transform="rotate(135 12 12)"/><rect x="10.7" y="1.8" width="2.6" height="4.6" rx="1.1" transform="rotate(180 12 12)"/><rect x="10.7" y="1.8" width="2.6" height="4.6" rx="1.1" transform="rotate(225 12 12)"/><rect x="10.7" y="1.8" width="2.6" height="4.6" rx="1.1" transform="rotate(270 12 12)"/><rect x="10.7" y="1.8" width="2.6" height="4.6" rx="1.1" transform="rotate(315 12 12)"/></g><circle cx="12" cy="12" r="3" fill="#000"/></mask></defs><g fill="#2b9df4" mask="url(#gear-hole)"><circle cx="12" cy="12" r="6.8"/><rect x="10.7" y="1.8" width="2.6" height="4.6" rx="1.1"/><rect x="10.7" y="1.8" width="2.6" height="4.6" rx="1.1" transform="rotate(45 12 12)"/><rect x="10.7" y="1.8" width="2.6" height="4.6" rx="1.1" transform="rotate(90 12 12)"/><rect x="10.7" y="1.8" width="2.6" height="4.6" rx="1.1" transform="rotate(135 12 12)"/><rect x="10.7" y="1.8" width="2.6" height="4.6" rx="1.1" transform="rotate(180 12 12)"/><rect x="10.7" y="1.8" width="2.6" height="4.6" rx="1.1" transform="rotate(225 12 12)"/><rect x="10.7" y="1.8" width="2.6" height="4.6" rx="1.1" transform="rotate(270 12 12)"/><rect x="10.7" y="1.8" width="2.6" height="4.6" rx="1.1" transform="rotate(315 12 12)"/></g></svg></button>
   </header>
+
+  <!-- デモ表示・接続失敗の明示バナー（G24）。表示制御は app.js の
+       updateDemoBanner。実データ表示中は hidden -->
+  <div id="demo-banner" class="demo-banner hidden" role="status"></div>
 
   <!-- ログイン画面（2026-11-26）：未ログイン時はロビーの上に被せる。
        実 OAuth 配線は認証フェーズ。現状はセッションがある（＝Supabaseで
