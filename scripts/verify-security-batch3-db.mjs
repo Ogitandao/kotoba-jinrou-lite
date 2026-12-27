@@ -234,7 +234,7 @@ async function main() {
           and privilege_type in ('TRUNCATE', 'TRIGGER', 'REFERENCES')) as destructive,
       (select count(*)::int from pg_publication_tables
         where pubname = 'supabase_realtime' and schemaname = 'public'
-          and tablename in ('dm_messages', 'kl_group_messages', 'ww_messages', 'ww_room_messages')) as msg_pub`);
+          and tablename in ('dm_messages', 'kl_group_messages', 'ww_messages', 'ww_room_messages', 'ww_games')) as msg_pub`);
     check('G25: 全テーブルに TRUNCATE 等の破壊権限が無い', row.destructive === 0,
       `destructive=${row.destructive}`);
     check('G09: メッセージテーブルは Realtime publication に無い', row.msg_pub === 0,

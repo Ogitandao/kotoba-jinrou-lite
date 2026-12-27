@@ -87,7 +87,7 @@ let groupId = null;
 {
   const { error } = await A.client.rpc('kl_send_group_message', { p_group: groupId, p_body: 'こんにちは' });
   check('A が発言できる', !error, error?.message ?? '');
-  const { data: rows } = await B.client.from('kl_group_members')
+  const { data: rows } = await B.client.from('kl_group_members_v')
     .select('last_read_at, joined_at').eq('group_id', groupId).eq('user_id', B.id).single();
   const since = rows.last_read_at ?? rows.joined_at;
   const { data: msgs } = await B.client.from('kl_group_messages_v')
