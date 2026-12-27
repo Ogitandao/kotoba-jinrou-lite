@@ -758,14 +758,36 @@
       }
     } catch (e) { toastError(e); }
   }
-  // 初めてDMを送れたタイミングで1回だけ、文脈に沿って許可を聞く
-  function maybeAskPush() {
+  // 通知確認の「聞いた」フラグはアカウント単位で持つ（2026-12-28
+  // おぎ実機：端末単位だと同じ端末で新規アカウントを作っても確認が
+  // 出ず、そのアカウントの通知設定が未保存のままpushが届かなかった）。
+  // 旧・端末単位キー（kl_push_asked 等、サフィックスなし）は読まない。
+  // 既存ユーザーはサーバーに設定が保存済みなら hasPushPrefs で止まり、
+  // 未保存の人だけが次のログイン／セットアップで聞き直される
+  function pushAskedKey(name) {
+    const uid = state.me?.id;
+    return uid ? `${name}:${uid}` : name;
+  }
+  function pushAlreadyAsked(name) {
+    try { return !!localStorage.getItem(pushAskedKey(name)); } catch { return true; }
+  }
+  function markPushAsked(name) {
+    try { localStorage.setItem(pushAskedKey(name), '1'); } catch {}
+  }
+  // サーバーに通知設定が保存済み＝このアカウントは判断済み。
+  // 読めない時は聞かない（誤って二重に聞くより安全側）
+  async function pushPrefsSaved() {
+    try { return await DATA.hasPushPrefs(); } catch { return true; }
+  }
+  // 初めてDMを送れたタイミングで1回だけ、文脈に沿って許可を聞く。
+  // アカウント単位フラグ＋設定保存済みチェックで、別アカウントでは
+  // 改めて聞く／判断済みアカウントでは聞かない
+  async function maybeAskPush() {
     if (!pushSupported()) return;
     if (Notification.permission !== 'default') return;
-    try {
-      if (localStorage.getItem('kl_push_asked')) return;
-      localStorage.setItem('kl_push_asked', '1');
-    } catch { return; }
+    if (pushAlreadyAsked('kl_push_asked')) return;
+    if (await pushPrefsSaved()) return;
+    markPushAsked('kl_push_asked');
     openConfirm('メッセージが届いたら通知しますか？', '通知を受け取る', async () => {
       try {
         await DATA.savePushPrefs({ master: true, dm: true, invite: true, announce: true });
@@ -776,80 +798,63 @@
       try { await DATA.savePushPrefs({ master: false, dm: true, invite: true, announce: true }); } catch {}
     });
   }
-  // 初回セットアップ（名前＋年齢確認）完了直後の通知オンボーディング
-  // （2026-11-26 おぎ）：端末側で許可→ゲーム内も自動ALL ON、
-  // 拒否→ゲーム内ALL OFF。1端末1回だけ聞く
-  async function maybeAskPushAtSetup() {
+  // 通知オンボーディング本体（セットアップ完了直後／ログイン時保険で
+  // 共通）：端末側で許可済み→確認なしで自動ALL ON＋購読、拒否済み→
+  // ゲーム内ALL OFF保存、未決定→確認ポップアップ。設定が保存済みの
+  // アカウントでは何もしない。フラグはアカウント単位で経路ごとに持つ
+  // （セットアップで聞き逃してもログイン時保険が拾えるように）
+  let pushAskInFlight = false;
+  async function askPushOnboarding(flagName, delayMs) {
     if (!pushSupported()) return;
+    if (pushAskInFlight) return;
+    if (pushAlreadyAsked(flagName)) return;
+    pushAskInFlight = true;
     try {
-      if (localStorage.getItem('kl_push_setup_asked')) return;
-      localStorage.setItem('kl_push_setup_asked', '1');
-      localStorage.setItem('kl_push_asked', '1');
-    } catch { return; }
-    if (Notification.permission === 'granted') {
-      pushCatState = { dm: true, invite: true, announce: true };
-      try { await DATA.savePushPrefs({ master: true, ...pushCatState }); } catch {}
-      await ensurePushSubscription();
-      return;
-    }
-    if (Notification.permission === 'denied') {
-      try { await DATA.savePushPrefs({ master: false, dm: true, invite: true, announce: true }); } catch {}
-      return;
-    }
-    setTimeout(() => {
-      openConfirm('メッセージや招待が届いたら、通知でお知らせしますか？', 'ONにする', async () => {
-        const ok = await ensurePushSubscription();
-        if (ok) {
-          pushCatState = { dm: true, invite: true, announce: true };
-          try { await DATA.savePushPrefs({ master: true, ...pushCatState }); } catch (e) { toastError(e); }
-          toast('通知をONにしました');
-        } else {
-          try { await DATA.savePushPrefs({ master: false, dm: true, invite: true, announce: true }); } catch {}
-          toast('通知はOFFにしました（設定からいつでも変えられます）');
-        }
-      }, async () => {
+      if (await pushPrefsSaved()) return;
+      markPushAsked(flagName);
+      markPushAsked('kl_push_asked');
+      if (Notification.permission === 'granted') {
+        pushCatState = { dm: true, invite: true, announce: true };
+        try { await DATA.savePushPrefs({ master: true, ...pushCatState }); } catch {}
+        await ensurePushSubscription();
+        return;
+      }
+      if (Notification.permission === 'denied') {
         try { await DATA.savePushPrefs({ master: false, dm: true, invite: true, announce: true }); } catch {}
-      });
-    }, 600);
+        return;
+      }
+      setTimeout(() => {
+        openConfirm('メッセージや招待が届いたら、通知でお知らせしますか？', 'ONにする', async () => {
+          const ok = await ensurePushSubscription();
+          if (ok) {
+            pushCatState = { dm: true, invite: true, announce: true };
+            try { await DATA.savePushPrefs({ master: true, ...pushCatState }); } catch (e) { toastError(e); }
+            toast('通知をONにしました');
+          } else {
+            try { await DATA.savePushPrefs({ master: false, dm: true, invite: true, announce: true }); } catch {}
+            toast('通知はOFFにしました（設定からいつでも変えられます）');
+          }
+        }, async () => {
+          try { await DATA.savePushPrefs({ master: false, dm: true, invite: true, announce: true }); } catch {}
+        });
+      }, delayMs);
+    } finally {
+      pushAskInFlight = false;
+    }
+  }
+  // 初回セットアップ（名前＋年齢確認）完了直後の通知オンボーディング
+  // （2026-11-26 おぎ）。チュートリアル未同意時は afterTutorial へ
+  // 繰り延べる既存導線のまま
+  function maybeAskPushAtSetup() {
+    return askPushOnboarding('kl_push_setup_asked', 600);
   }
   // セットアップ時の確認が届かなかった人への保険：通知設定がサーバーに
-  // 未保存で、端末の許可も未決定なら、次のログイン時に1回だけ聞き直す
-  // （アプリ内ブラウザで登録すると通知の仕組み自体が無く、確認が出ない
-  // まま終わるため。2026-11-27 おぎ・友人の実例）
-  async function maybeAskPushRetry() {
-    if (!pushSupported()) return;
-    try {
-      if (localStorage.getItem('kl_push_retry_asked')) return;
-    } catch { return; }
-    let has = true;
-    try { has = await DATA.hasPushPrefs(); } catch { return; }
-    if (has) return;
-    try { localStorage.setItem('kl_push_retry_asked', '1'); } catch { return; }
-    if (Notification.permission === 'granted') {
-      pushCatState = { dm: true, invite: true, announce: true };
-      try { await DATA.savePushPrefs({ master: true, ...pushCatState }); } catch {}
-      await ensurePushSubscription();
-      return;
-    }
-    if (Notification.permission === 'denied') {
-      try { await DATA.savePushPrefs({ master: false, dm: true, invite: true, announce: true }); } catch {}
-      return;
-    }
-    setTimeout(() => {
-      openConfirm('メッセージや招待が届いたら、通知でお知らせしますか？', 'ONにする', async () => {
-        const ok = await ensurePushSubscription();
-        if (ok) {
-          pushCatState = { dm: true, invite: true, announce: true };
-          try { await DATA.savePushPrefs({ master: true, ...pushCatState }); } catch (e) { toastError(e); }
-          toast('通知をONにしました');
-        } else {
-          try { await DATA.savePushPrefs({ master: false, dm: true, invite: true, announce: true }); } catch {}
-          toast('通知はOFFにしました（設定からいつでも変えられます）');
-        }
-      }, async () => {
-        try { await DATA.savePushPrefs({ master: false, dm: true, invite: true, announce: true }); } catch {}
-      });
-    }, 1200);
+  // 未保存なら、次のログイン時に聞き直す（アプリ内ブラウザで登録すると
+  // 通知の仕組み自体が無く、確認が出ないまま終わるため。2026-11-27
+  // おぎ・友人の実例。2026-12-28にアカウント単位へ修正し、同じ端末で
+  // 別アカウントに入った場合もここで拾う）
+  function maybeAskPushRetry() {
+    return askPushOnboarding('kl_push_retry_asked', 1200);
   }
   // 通知タップからの遷移（SW の postMessage と、コールドスタート時の # ハッシュ）
   async function routePushTarget(rawUrl) {
@@ -4008,7 +4013,16 @@
     $('push-badge').addEventListener('change', async () => {
       pushBadgeOn = $('push-badge').checked;
       paintNavBadges();
-      try { await DATA.savePushPrefs({ badge: pushBadgeOn }); } catch (e) { toastError(e); }
+      // badge だけ保存すると設定行が DB 既定値（master:true）で作られ、
+      // 「保存済み」判定になって通知確認が二度と出なくなる。表示中の
+      // master・カテゴリも一緒に保存して実状態と一致させる
+      try {
+        await DATA.savePushPrefs({
+          badge: pushBadgeOn,
+          master: $('push-master').checked,
+          ...pushCatState,
+        });
+      } catch (e) { toastError(e); }
     });
     // サブタブのトラック高さをアクティブ側に追随させる
     syncSubtabHeight();
@@ -4051,7 +4065,7 @@
       // アカウント削除は実アカウントがある実 DB モードでのみ出す（Sim には実アカウントが無いため）
       $('row-delete-account').classList.toggle('hidden', DATA.mode !== 'supabase');
       // ビルド表示：端末がどの版を動かしているかを目で確認するため
-      $('build-stamp').textContent = 'build 2026-12-27 23:50 / secbatch7';
+      $('build-stamp').textContent = 'build 2026-12-28 02:10 / pushask1';
       loadPushSettings();
       openModal('modal-settings');
     });

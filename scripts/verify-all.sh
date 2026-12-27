@@ -15,7 +15,7 @@ cd "$(dirname "$0")/.." || exit 1
 SUITES=(
   function-guards.py verify-build-config
   verify-lobby verify-social-ui verify-game-ui verify-kick-side
-  verify-spec-gaps-ui verify-icons verify-social verify-penalty
+  verify-spec-gaps-ui verify-icons verify-social verify-penalty verify-push-ask
   verify-fresh verify-supabase-mode verify-wordwolf-db
   verify-startflow-db verify-penalty-db verify-genre-db
   verify-icons-invite-db verify-ng-db verify-appeals-db verify-auth-db

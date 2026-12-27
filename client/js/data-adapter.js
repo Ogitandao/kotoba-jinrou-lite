@@ -1239,7 +1239,7 @@
       subscribeFriends() { return () => {}; },
       subscribeTicker() { return () => {}; },
       listAnnouncements() { return ok([]); },
-      getPushPrefs() { return ok({ master: true, dm: true, invite: true, announce: true, comeback: true, badge: true }); },
+      getPushPrefs() { return ok({ master: true, dm: true, invite: true, announce: true, comeback: true, badge: true, saved: true }); },
       hasPushPrefs() { return ok(true); },
       savePushPrefs() { return ok(true); },
       savePushSubscription() { return ok(true); },
@@ -2145,11 +2145,16 @@
       // Web Push（0059）：購読と通知設定は本人の行だけ（RLS）
       async getPushPrefs() {
         const { data: u } = await getClient().auth.getUser();
-        if (!u?.user) return { master: true, dm: true, invite: true, announce: true, comeback: true, badge: true };
+        // 未保存（行なし）を master:true の既定値で返すと、設定画面が
+        // ON表示なのに実際はpushが届かない誤認になる（2026-12-28
+        // おぎ実機）。未保存は saved:false + master:false で実状態と
+        // 表示を一致させ、カテゴリ既定ONはONにしたときの選択として残す
+        const unsaved = { master: false, dm: true, invite: true, announce: true, comeback: true, badge: true, saved: false };
+        if (!u?.user) return unsaved;
         const { data } = await getClient()
           .from('kl_push_prefs').select('master, dm, invite, announce, comeback, badge')
           .eq('user_id', u.user.id).maybeSingle();
-        return data ?? { master: true, dm: true, invite: true, announce: true, comeback: true, badge: true };
+        return data ? { ...data, saved: true } : unsaved;
       },
       async hasPushPrefs() {
         const { data: u } = await getClient().auth.getUser();
