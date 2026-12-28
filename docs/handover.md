@@ -1690,3 +1690,8 @@ Cloudflare Pages デプロイは自動完結できず、おぎの操作待ち。
 ■ 日次チェック（2026-12-28）
   変更日：12/27（JST）に11コミット（セキュリティ修正バッチ1〜6、migration 0075〜0083本番適用ほか）。チェック実行中にバッチ7（d5617d8、migration 0084）も追加コミットされた。関数ガード PASS（22関数、責務脱落・未確認の追加なし）。保管トークンはLite用で実DB到達可。
   verify-all は38スイート（push除外）で実質38/38グリーン。初回一括実行では moderation2-db（24/25）・security-batch6-db（1件）・security-batch7-db（後片付けの開き部屋1件）の3スイートが失敗したが、原因はバッチ7作業側が01:03に開始した別の verify-all との並行実行による干渉（実DBスイート並行は誤判定の元）。並行側の終了後、失敗3スイートを単独再実行し moderation2-db 25/25・security-batch6-db 29件・security-batch7-db 54/54 の全PASSを確認。製品側の回帰なし。本番の開き部屋は最終確認で0件（干渉中に一時的に見えた検証ルームは解消済み、実ユーザーの部屋への操作なし）。
+
+■ 日次チェック（2026-12-29）
+  変更日：12/28（JST）のコミット3件（セキュリティ修正バッチ7 d5617d8＝前回チェック実行中の追加分、前回日次チェック記録 5a6956d、プッシュ通知確認のアカウント単位修正 48a123a＝verify-push-ask 新規追加）。12/29 01:00時点の未コミット変更なし。migration・共有関数の新規変更なし（48a123a は client＋検証スクリプトのみ）。
+  関数ガードは未実施：保管トークンが人狼NIGHT用に戻っており、Lite（dtdwkluanoaqiaruzbwe）へのクエリは HTTP 403「Your account does not have the necessary privileges」。本家 werewolf-battle（tufdefvnwclgzdyrsyki）へのクエリは成功し、トークン向きの切り分けは確定。責務脱落の検知ではなく認証到達不可で、Lite用トークンへの再切替待ち。
+  verify-all は15/39グリーン：UI・sim系は全パス（build-config、lobby 76/76、social-ui 90/90、game-ui 125/125、kick-side 14、spec-gaps-ui 61、icons 24/24、social 45/45、penalty 83、push-ask 16/16、fresh 9/9、supabase-mode 8/8、wordwolf-db 81、e2e-session、logout-db）。失敗は関数ガード＋実DB 23スイート（startflow/penalty/genre/icons-invite/ng/appeals/auth/clear/ticker/tutorial/group/gameflows/moderation2/moderation-dedup/spec-gaps/stall-kick/dissolve/account-delete/audit-log/security-batch3/5/6/7 の各 -db）で、全て同一の403が原因。verify-push-db は既定除外のまま実行していない（プッシュまわりを触った日だが日次では回さない運用どおり）。製品側の回帰を示す失敗はなし。本番の開き部屋確認も同403で未実施（未検証。直近の確認は12/28の0件）。security-batch5/6/7-db はテストアカウント後片付けも403で失敗したため、残留テストデータの有無はLite用トークン再切替時に開き部屋と合わせて要確認。
