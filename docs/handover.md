@@ -1699,3 +1699,7 @@ Cloudflare Pages デプロイは自動完結できず、おぎの操作待ち。
 ■ 日次チェック（2026-12-30）
   非変更日：12/29（JST）のコミットは前回日次チェック記録（a0bf6d9）のみで、未コミット変更なし。migration・共有関数の変更なし。関数ガードは未実施：保管トークンが人狼NIGHT用のままで、Lite（dtdwkluanoaqiaruzbwe）へのクエリは HTTP 403、本家 werewolf-battle（tufdefvnwclgzdyrsyki）へのクエリは成功し切り分け確定。責務脱落の検知ではなく認証到達不可で、Lite用トークンへの再切替待ち。
   verify-all は15/39グリーン：UI・sim系15スイート全パス（build-config、lobby 76/76、social-ui 90/90、game-ui 125/125、kick-side 14、spec-gaps-ui 61、icons 24/24、social 45/45、penalty 83、push-ask 16/16、fresh 9/9、supabase-mode 8/8、wordwolf-db 81、e2e-session、logout-db）。失敗は関数ガード＋実DB 23スイートで全て同一の403が原因。verify-push-db は既定除外のまま実行していない。製品側の回帰を示す失敗はなし。本番の開き部屋確認も同403で未実施（未検証。直近の確認は12/28の0件）。security-batch5/6/7-db はテストアカウント後片付けも403で失敗したため、残留テストデータの有無はLite用トークン再切替時に開き部屋と合わせて要確認。
+
+■ 日次チェック（2026-12-31）
+  非変更日：12/30（JST）のコミットは前回日次チェック記録（d933507）のみで、未コミット変更なし。migration・共有関数の変更なし。関数ガードは未実施：保管トークンが人狼NIGHT用のままで、Lite（dtdwkluanoaqiaruzbwe）へのクエリは HTTP 403、本家 werewolf-battle（tufdefvnwclgzdyrsyki）へのクエリは成功し切り分け確定。責務脱落の検知ではなく認証到達不可で、Lite用トークンへの再切替待ち。
+  verify-all は実質15/39グリーン：UI・sim系15スイートは全パス（build-config、lobby 76/76、social-ui 90/90、kick-side 14、spec-gaps-ui 61、icons 24/24、social 45/45、penalty 83、push-ask 16/16、fresh 9/9、supabase-mode 8/8、wordwolf-db 81、e2e-session、logout-db。game-ui は一括実行時に124/125だったが単独再実行で125/125 PASSし再現せず、一過性のタイミング揺らぎと判断）。失敗は関数ガード＋実DB 23スイートで全て同一の403が原因。verify-push-db は既定除外のまま実行していない。製品側の回帰を示す失敗はなし。本番の開き部屋確認も同403で未実施（未検証。直近の確認は12/28の0件）。security-batch5/6/7-db はテストアカウント後片付けも403で失敗したため、残留テストデータの有無はLite用トークン再切替時に開き部屋と合わせて要確認。
